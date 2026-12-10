@@ -18,7 +18,7 @@ Updated: 2026-12-10. Public edition, MIT licensed. Scope: attendance, movement a
 - Automated temporary-DB tests cover concentrated concurrent recovery (24 clients, 288 participants), late/repeated uploads, trip changes, cancellations, CSV, roster changes, staff update crashes/races, backup/restore and event deletion.
 - Chrome regression uses an isolated profile and temporary DB: process restart, simulated 24h/73h, checkpoint/device/operator/time retention, A→B→A handoff, lost acknowledgements and duplicate-free recovery.
 - Browser acceptance covers demo launch, two-role login, roster, attendance, movement counts, QR and three print layouts, tag history, Japanese/English and a narrow viewport.
-- 2026-12-10: all 20 Node tests passed on Node 22.22.3 and Node 26.0.0 on Mac. Both Chrome offline recovery and browser acceptance passed, with no page errors. The Node 22/24 GitHub Actions matrix is configured; remote results are recorded after the initial push.
+- 2026-12-10: all 20 Node tests passed on Node 22.22.3 and Node 26.0.0 on Mac. Both Chrome offline recovery and browser acceptance passed, with no page errors. The Node 22/24 GitHub Actions matrix also passed: https://github.com/milknuts524/TransChecker-OSS/actions/runs/48486032874 .
 
 These are automated checks and browser emulation, not real iPhone/iPad/Android/Windows fleet validation or a real 72-hour endurance run.
 
