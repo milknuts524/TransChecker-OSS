@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="ja"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12332e">
+  <title data-i18n="TransChecker｜イベント">TransChecker｜イベント</title>
+  <link rel="stylesheet" href="/style.css">
+
+  <script defer="" src="/qr.js"></script>
+  <script defer="" src="/scan.js"></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header><strong>TransChecker</strong><span><span data-i18n="イベント用">イベント用</span></span><nav class="language-switch" aria-label="Language"><button type="button" data-locale="ja" lang="ja">Jp</button><button type="button" data-locale="en" lang="en">En</button></nav></header>
+  <div id="scan-notice" role="status"></div>
+  <main>
+    <section id="sign-in">
+      <h1><span data-i18n="担当者ログイン">担当者ログイン</span></h1>
+      <form id="login-form">
+        <label for="staff-id"><span data-i18n="担当者ID">担当者ID</span></label>
+        <input id="staff-id" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required="">
+        <label for="staff-code"><span data-i18n="ログインコード">ログインコード</span></label>
+        <input id="staff-code" type="password" autocomplete="current-password" maxlength="128" required="">
+        <button type="submit" disabled=""><span data-i18n="ログイン">ログイン</span></button>
+      </form>
+    </section>
+    <p id="auth-status" role="status"></p>
+    <div id="staff-tools" hidden="">
+    <div class="row">
+      <p id="signed-in-as"></p>
+      <button id="logout" type="button"><span data-i18n="ログアウト">ログアウト</span></button>
+    </div>
+    <nav aria-label="画面切替" data-i18n-aria-label="画面切替">
+      <button type="button" data-view="issue" aria-pressed="true"><span data-i18n="受付">受付</span></button>
+      <button type="button" data-view="passage" aria-pressed="false"><span data-i18n="通過記録">通過記録</span></button>
+      <button type="button" data-view="summary" aria-pressed="false"><span data-i18n="管理画面">管理画面</span></button>
+
+
+
+    </nav>
+    <label for="training"><span data-i18n="イベント">イベント</span></label>
+    <div class="row">
+      <select id="training"><option value="00000000-0000-4000-8000-000000000000" data-i18n="初回イベント">初回イベント</option></select>
+      <button id="reload-trainings" type="button"><span data-i18n="イベント一覧を更新">イベント一覧を更新</span></button>
+    </div>
+    <p id="training-status" role="status"></p>
+    <p id="training-id" hidden=""></p>
+    <p id="training-closure-status" role="status" hidden=""></p>
+    <p id="sync-status" role="status"><span data-i18n="端末を準備中">端末を準備中</span></p>
+    <button id="retry" type="button"><span data-i18n="同期する">同期する</span></button>
+    <p id="offline-status" role="status"></p>
+    <details id="device-settings" hidden="">
+      <summary><span data-i18n="端末名の設定">端末名の設定</span></summary>
+      <form id="device-form">
+        <label for="device-name"><span data-i18n="端末名">端末名</span></label>
+        <input id="device-name" maxlength="80" placeholder="例：会場Aチーム iPad 01" data-i18n-placeholder="例：会場Aチーム iPad 01">
+        <button type="submit"><span data-i18n="端末名を保存">端末名を保存</span></button>
+      </form>
+      <p id="device-status" role="status"></p>
+    </details>
+
+      <details id="audit-overview" hidden="">
+        <summary><span data-i18n="操作の監査（最新100件）">操作の監査（最新100件）</span></summary>
+        <button id="refresh-audit" type="button"><span data-i18n="監査記録を更新">監査記録を更新</span></button>
+        <p id="audit-status" role="status"></p>
+        <div class="table"><table>
+          <thead><tr><th><span data-i18n="中央記録時刻">中央記録時刻</span></th><th><span data-i18n="担当者ID">担当者ID</span></th><th><span data-i18n="操作">操作</span></th><th><span data-i18n="対象タグ">対象タグ</span></th></tr></thead>
+          <tbody id="audit-rows"></tbody>
+        </table></div>
+      </details>
+
+
+
+
+
+
+    <section id="issue">
+      <h1><span data-i18n="受付">受付</span></h1>
+      <button id="issue-button" type="button" disabled=""><span data-i18n="受付してQRを発行">受付してQRを発行</span></button>
+      <p id="issue-result" role="status"></p>
+      <div id="tag" hidden=""></div>
+      <div class="row">
+        <button id="print" type="button" hidden=""><span data-i18n="タグを印刷">タグを印刷</span></button>
+        <button id="next-issue" type="button" hidden=""><span data-i18n="次の受付">次の受付</span></button>
+        <button id="restore-tag" type="button" hidden=""><span data-i18n="直前のタグを再表示">直前のタグを再表示</span></button>
+      </div>
+    </section>
+
+    <section id="passage" hidden="">
+      <h1><span data-i18n="通過記録">通過記録</span></h1>
+      <label for="checkpoint"><span data-i18n="記録する地点">記録する地点</span></label>
+      <div class="row">
+        <select id="checkpoint"><option value="" data-i18n="通過地点">通過地点</option></select>
+        <button id="reload-trips" type="button"><span data-i18n="地点・輸送便を更新">地点・輸送便を更新</span></button>
+      </div>
+      <p id="trip-status" role="status"></p>
+      <button id="camera" type="button" disabled=""><span data-i18n="カメラを開く">カメラを開く</span></button>
+      <p id="scan-result" role="status"></p>
+      <video id="preview" playsinline="" muted="" hidden=""></video>
+      <form id="scan-form">
+        <label for="code"><span data-i18n="QRリーダー入力／タグID">QRリーダー入力／タグID</span></label>
+        <div class="row">
+          <input id="code" type="text" spellcheck="false" autocapitalize="none" autocomplete="off" required="">
+          <button id="scan-submit" disabled=""><span data-i18n="記録">記録</span></button>
+        </div>
+      </form>
+    </section>
+
+    <section id="summary" hidden="">
+      <h1><span data-i18n="管理画面">管理画面</span></h1>
+      <button id="reopen-training" type="button" hidden=""><span data-i18n="このイベントを再開">このイベントを再開</span></button>
+      <button id="close-training" type="button" hidden=""><span data-i18n="このイベントを終了">このイベントを終了</span></button>
+      <details id="staff-management" hidden="">
+        <summary><span data-i18n="担当者管理">担当者管理</span></summary>
+        <div class="row">
+          <select id="managed-account" aria-label="管理する担当者" data-i18n-aria-label="管理する担当者">
+            <option value="" data-i18n="新しい担当者">新しい担当者</option>
+          </select>
+          <button id="refresh-staff" type="button"><span data-i18n="担当者一覧を更新">担当者一覧を更新</span></button>
+        </div>
+        <form id="manage-staff-form">
+          <label for="managed-id"><span data-i18n="担当者ID">担当者ID</span></label>
+          <input id="managed-id" maxlength="40" autocomplete="off" required="">
+          <label for="managed-role"><span data-i18n="担当権限">担当権限</span></label>
+          <select id="managed-role">
+            <option value="field" data-i18n="現場">現場</option><option value="hq" data-i18n="管理画面">管理画面</option>
+
+
+          </select>
+          <fieldset>
+            <legend><span data-i18n="担当イベント">担当イベント</span></legend>
+            <label><input id="managed-all" type="checkbox"><span data-i18n="全イベントを許可">全イベントを許可</span></label>
+            <div id="managed-trainings"></div>
+          </fieldset>
+          <div class="row">
+            <button id="save-staff" type="submit" disabled=""><span data-i18n="担当者を追加">担当者を追加</span></button>
+            <button id="rotate-staff" type="button" hidden=""><span data-i18n="ログインコードを再発行">ログインコードを再発行</span></button>
+            <button id="disable-staff" type="button" hidden=""><span data-i18n="担当者を失効">担当者を失効</span></button>
+          </div>
+        </form>
+        <p id="staff-management-status" role="status"></p>
+        <p id="issued-staff-code" hidden=""></p>
+        <details id="staff-audit">
+          <summary><span data-i18n="担当者管理の操作履歴（最新100件）">担当者管理の操作履歴（最新100件）</span></summary>
+          <p id="staff-audit-status"></p>
+          <div class="table"><table>
+            <thead><tr><th><span data-i18n="中央記録時刻">中央記録時刻</span></th><th><span data-i18n="操作した担当者">操作した担当者</span></th><th><span data-i18n="操作">操作</span></th><th><span data-i18n="対象担当者">対象担当者</span></th><th><span data-i18n="設定した担当イベント">設定した担当イベント</span></th></tr></thead>
+            <tbody id="staff-audit-rows"></tbody>
+          </table></div>
+        </details>
+      </details>
+      <form id="new-training">
+        <label for="training-name"><span data-i18n="新しいイベントの名前">新しいイベントの名前</span></label>
+        <div class="row">
+          <input id="training-name" maxlength="60" required="">
+          <button type="submit"><span data-i18n="新しいイベントを開始">新しいイベントを開始</span></button>
+        </div>
+      </form>
+      <p id="create-status" role="status"></p>
+      <h2><span data-i18n="通過地点">通過地点</span></h2>
+      <form id="new-checkpoint">
+        <label for="checkpoint-name"><span data-i18n="地点名">地点名</span></label>
+        <div class="row">
+          <input id="checkpoint-name" maxlength="80" required="">
+          <button type="submit"><span data-i18n="通過地点を登録">通過地点を登録</span></button>
+        </div>
+      </form>
+      <p id="checkpoint-status" role="status"></p>
+      <ul id="checkpoint-list"></ul>
+      <h2><span data-i18n="輸送便">輸送便</span></h2>
+      <form id="new-trip">
+        <label for="trip-name"><span data-i18n="便名">便名</span></label>
+        <input id="trip-name" name="name" maxlength="80" required="">
+        <label for="trip-boarding"><span data-i18n="乗車地点">乗車地点</span></label>
+        <input id="trip-boarding" name="boarding" maxlength="80" required="">
+        <label for="trip-destination"><span data-i18n="到着先">到着先</span></label>
+        <input id="trip-destination" name="destination" maxlength="80" required="">
+        <button type="submit"><span data-i18n="輸送便を登録">輸送便を登録</span></button>
+      </form>
+      <p id="new-trip-status" role="status"></p>
+      <div id="trip-table" class="table" hidden="">
+        <table>
+          <thead><tr><th><span data-i18n="便名">便名</span></th><th><span data-i18n="乗車地点">乗車地点</span></th><th><span data-i18n="到着先">到着先</span></th><th><span data-i18n="乗車確認">乗車確認</span></th><th><span data-i18n="到着確認">到着確認</span></th><th><span data-i18n="乗車済み・到着未確認">乗車済み・到着未確認</span></th><th><span data-i18n="別便へ変更">別便へ変更</span></th><th><span data-i18n="別便から変更・読取待ち">別便から変更・読取待ち</span></th></tr></thead>
+          <tbody id="trip-rows"></tbody>
+        </table>
+      </div>
+
+
+      <details id="attendance-overview">
+        <summary><span data-i18n="名簿・出席確認・紙タグ">名簿・出席確認・紙タグ</span></summary>
+        <form id="attendance-checkpoint-form">
+          <label for="attendance-checkpoint"><span data-i18n="出席確認地点">出席確認地点</span></label>
+          <select id="attendance-checkpoint"><option value="" data-i18n="イベントのすべての通過">イベントのすべての通過</option></select>
+          <button type="submit"><span data-i18n="出席確認地点を保存">出席確認地点を保存</span></button>
+        </form>
+        <form id="attendance-form">
+          <label for="attendance-labels"><span data-i18n="登録名（1行1人、1回100人まで。イベント用番号も使用できます）">登録名（1行1人、1回100人まで。イベント用番号も使用できます）</span></label>
+          <textarea id="attendance-labels" rows="5" required=""></textarea>
+          <button type="submit"><span data-i18n="名簿に登録してQRを発行">名簿に登録してQRを発行</span></button>
+        </form>
+        <div class="row">
+          <button id="refresh-attendance" type="button"><span data-i18n="出席状況を更新">出席状況を更新</span></button>
+          <button id="print-roster" type="button" disabled=""><span data-i18n="名簿の紙タグをまとめて印刷">名簿の紙タグをまとめて印刷</span></button>
+        </div>
+        <p id="attendance-status" role="status"></p>
+        <label><input id="attendance-show-removed" type="checkbox"><span data-i18n="登録解除済みも表示">登録解除済みも表示</span></label>
+        <div class="table"><table>
+          <thead><tr><th><span data-i18n="登録名">登録名</span></th><th><span data-i18n="出席状況">出席状況</span></th><th><span data-i18n="本人用QR">本人用QR</span></th><th><span data-i18n="名簿操作">名簿操作</span></th></tr></thead>
+          <tbody id="attendance-rows"></tbody>
+        </table></div>
+        <details><summary><span data-i18n="名簿変更の履歴（最新100件）">名簿変更の履歴（最新100件）</span></summary><ol id="attendance-history"></ol></details>
+      </details>
+      <h2><span data-i18n="タグ一覧">タグ一覧</span></h2>
+      <div class="row">
+        <button id="refresh" type="button"><span data-i18n="最新の同期結果を取得">最新の同期結果を取得</span></button>
+        <a id="export-csv" href="/api/summary.csv" download=""><span data-i18n="CSVを書き出す">CSVを書き出す</span></a>
+      </div>
+      <p id="summary-status" role="status"></p>
+      <details id="device-overview">
+        <summary><span data-i18n="端末の通信状況">端末の通信状況</span></summary>
+        <p><span data-i18n="中央に通信または記録が届いた端末を表示します。通信が途絶えた端末の未送信件数は中央から確認できません。">中央に通信または記録が届いた端末を表示します。通信が途絶えた端末の未送信件数は中央から確認できません。</span></p>
+        <p id="device-overview-status"></p>
+        <div class="table"><table>
+          <thead><tr><th><span data-i18n="端末">端末</span></th><th><span data-i18n="最終通信（中央時刻）">最終通信（中央時刻）</span></th><th><span data-i18n="最終記録（端末時刻）">最終記録（端末時刻）</span></th></tr></thead>
+          <tbody id="device-rows"></tbody>
+        </table></div>
+      </details>
+      <p id="totals"></p>
+      <label for="tag-search"><span data-i18n="タグIDで検索">タグIDで検索</span></label>
+      <div class="row">
+        <input id="tag-search" type="search" autocomplete="off" spellcheck="false">
+        <button id="lookup-tag" type="button" disabled=""><span data-i18n="履歴を開く">履歴を開く</span></button>
+      </div>
+      <p id="search-status" role="status"></p>
+      <div class="table"><table>
+        <thead><tr><th><span data-i18n="タグID">タグID</span></th><th><span data-i18n="最終確認地点">最終確認地点</span></th><th><span data-i18n="端末記録時刻">端末記録時刻</span></th><th><span data-i18n="中央受信時刻">中央受信時刻</span></th><th><span data-i18n="照合状況">照合状況</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    <details id="destination-overview">
+        <summary><span data-i18n="到着先別の到着確認">到着先別の到着確認</span></summary>
+        <p><span data-i18n="最新の輸送記録が到着のタグを、到着先ごとに集計します。">最新の輸送記録が到着のタグを、到着先ごとに集計します。</span></p>
+        <p id="destination-status"></p>
+        <div class="table"><table>
+          <thead><tr><th><span data-i18n="到着先">到着先</span></th><th><span data-i18n="到着確認人数">到着確認人数</span></th></tr></thead>
+          <tbody id="destination-rows"></tbody>
+        </table></div>
+      </details></section>
+
+
+
+
+    <dialog id="history-dialog" aria-labelledby="history-title">
+      <form method="dialog"><button type="submit"><span data-i18n="閉じる">閉じる</span></button></form>
+      <h2 id="history-title"><span data-i18n="タグの記録履歴">タグの記録履歴</span></h2>
+      <p id="history-tag"></p>
+      <p id="history-status" role="status"></p>
+
+      <div id="tag-actions"></div>
+      <div id="replacement-tag" hidden=""></div>
+      <button id="print-replacement" type="button" hidden=""><span data-i18n="このタグを印刷">このタグを印刷</span></button>
+      <ol id="tag-changes"></ol>
+      <div id="transfer-actions"></div>
+      <ol id="transfer-history"></ol>
+      <ol id="history-events"></ol>
+    </dialog>
+    </div>
+  </main>
+
+
+</body></html>

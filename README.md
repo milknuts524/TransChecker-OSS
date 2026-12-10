@@ -1,0 +1,93 @@
+# TransChecker
+
+**Offline-capable QR attendance, movement and checkpoint tracking.**
+
+[日本語](README.ja.md) · [MIT license](LICENSE) · [Roadmap](ROADMAP.md) · [Demo guide](DEMO-GUIDE.md)
+
+TransChecker helps event organizers record check-in, attendance, checkpoint passages, shuttle boarding and arrivals. Operators can record while disconnected after signing in and preparing the browser online, then synchronize as the same operator when connectivity returns.
+
+It is an early-stage, self-hosted web application. Contributions, translations and use in any country are welcome. Commercial use, modification and redistribution are permitted under the MIT license. No subscription or external cloud service is required.
+
+## Features
+
+- Random participant QR codes without requiring a name; optional rosters and checkpoint-based attendance.
+- Browser QR display and camera or manual scanning; USB scanners that act as keyboards can use the manual input field.
+- A4 print layouts: one participant, six participants, or 27 mm × 190 mm wristbands (ten per sheet).
+- Checkpoints, named devices, shuttle trips, boarding and arrival confirmations, and individual trip changes.
+- IndexedDB queues, idempotent synchronization, out-of-order delivery handling, separate event sessions, and cancellation history.
+- Tag replacement, duplicate-ID merging and undo, preserving original record IDs.
+- Operator and administrator accounts, event-scoped access, audit trails, CSV export, SQLite backup and restore, and closed-event deletion tools.
+- Japanese / English UI switch. English documentation is available now; translation review, English CSV headers, configurable export timezones and further languages remain on the roadmap. CSV currently uses Japanese headers and Japan Standard Time. User-entered names and identifiers are not translated.
+
+## Quick start
+
+Requirements: Node.js **22.13 or later** (Node 22 is the baseline), npm, and a modern browser.
+
+```sh
+git clone https://github.com/milknuts524/TransChecker-OSS.git
+cd TransChecker-OSS
+npm ci
+npm run setup:staff
+npm start
+```
+
+Keep the initial login codes printed by `setup:staff`. Open **http://127.0.0.1:3000**. `field-01` is an operator; `hq-01` is an administrator. The first server start imports the initial `data/staff.json` into SQLite; subsequent account changes must use administrator account management. Editing the initial JSON after import does not update active accounts.
+
+On Mac, `Start-TransChecker.command` starts the server. On Windows, use `Start-TransChecker.cmd`. These launchers require Node.js; they can install missing dependencies on first run. Keep the launch window open while using the server; stop with Ctrl+C. These are scripts, not signed application installers.
+
+Use **a new empty data directory**. This public edition refuses databases with unsupported tables. Do not copy an unrelated database or existing browser queues into it.
+
+## Try fictional demo data
+
+```sh
+npm run demo
+```
+
+Open the printed demo URL (normally **http://127.0.0.1:3300/demo**). The dedicated `demo-data` directory contains six fictional participants, two attendance confirmations and one shuttle arrival. The page explains the two roles and the shared demo-only code. These credentials have no special access in a normal installation.
+
+Restarting preserves demo changes. Use a fresh folder for a new demo rather than deleting records while a server is running. Never enter real participant details in a shared demo. See [DEMO-GUIDE.md](DEMO-GUIDE.md).
+
+## Smartphones, camera access and HTTPS
+
+The default HTTP server accepts only local connections. To use smartphones, put the server and devices on the same trusted LAN and provide HTTPS with a certificate trusted by each device:
+
+```sh
+TRANS_HOST=192.168.1.10 TRANS_TLS_CERT=/path/to/cert.pem TRANS_TLS_KEY=/path/to/key.pem npm start
+```
+
+Or copy `server.config.example.json` to `data/server.json` and set your address and certificate paths for the double-click launcher. The demo uses its separate `demo.config.json` file. Certificates and private keys are not provided or committed. A localhost URL created on a PC will not point to that PC when opened on a smartphone; create participant links from the same reachable HTTPS origin used by devices.
+
+Camera access and offline caching require a secure browser context. Ignoring a certificate warning alone is not a reliable setup. Do not expose a demonstration or an unreviewed deployment directly to the public internet.
+
+## Offline workflow and limits
+
+1. Sign in online, select the event and checkpoint, and wait for the offline-ready message.
+2. Record while disconnected. Keep the browser's site data intact.
+3. Reconnect and synchronize as the **same operator**. Local records are removed only after the server acknowledges their IDs.
+
+Central login lasts 12 hours; a previously authenticated operator may record offline for up to 72 hours from login. Re-authentication is required for synchronization after central session expiry. Changes to permissions cannot reach an offline device immediately. Another operator cannot submit the first operator's records. Queued records for a closed or unauthorized event remain on the device.
+
+Anonymous QR issuance does not make all resulting data anonymous: rosters, locations and timestamps may identify people. Define retention and access rules for your deployment. The code license does not publish or grant rights to participant data. See [SECURITY.md](SECURITY.md).
+
+## Tests and maintenance
+
+```sh
+npm test
+npm run test:offline  # installed Google Chrome required; no browser download is performed
+```
+
+Set `TRANS_CHROME_PATH` to an absolute Chrome executable path if detection fails. Tests use fictional data, temporary SQLite databases and disposable browser profiles. Browser restart, simulated 24h/73h expiry, operator handoff, lost responses and duplicate-free resending are covered. Simulated time is **not** a real 72-hour endurance test.
+
+Back up with `npm run backup -- <new-folder>` and restore with `npm run restore -- <backup-folder> <new-folder>`. Backups include credentials as hashes and access settings; restrict access to them. Restore into a new directory, verify it, and stop all servers before replacing a live database. Use `TRANS_DB` and `TRANS_STAFF_FILE` to point a verification instance at the restored files. Existing sessions are excluded from backups.
+
+`npm run retention:preview -- <event-id>` shows record counts. After closing an event and backing up as required by your policy, `npm run retention:purge -- <event-id> --confirm <event-id>` deletes it. Preserve exported deletion receipts separately; old backups must not reintroduce previously deleted event data.
+
+## Status
+
+The core is tested with temporary databases and Chrome on Mac. Windows double-click startup, mixed iPhone/iPad/Android fleets, real QR cameras, physical printing and real 72-hour operation still require device validation. No capacity or reliability guarantee is implied. See [ROADMAP.md](ROADMAP.md) for the distinction between implemented, automatically tested and unverified work.
+
+## License and contributions
+
+[MIT](LICENSE). Third-party packages retain their licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Please keep copyright and license notices when redistributing.
+
+International deployments, bug reports, translations and pull requests are welcome. Please use fictional data in issues and examples. See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,0 +1,31 @@
+node_modules/
+.DS_Store
+
+# Local training data and downloads
+/data/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.csv
+
+# Local configuration and TLS material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+staff.local.json
+staff.json
+purge-receipts*.json
+
+# Generated submission demos and isolated demo state
+/dist/
+/demo-data/
+/demo.config.json

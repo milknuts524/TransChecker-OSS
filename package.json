@@ -1,0 +1,36 @@
+{
+  "name": "transchecker-oss",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "setup:staff": "node setup-staff.js",
+    "test": "node --test",
+    "backup": "node backup.js backup",
+    "restore": "node backup.js restore",
+    "retention:preview": "node retention.js preview",
+    "retention:purge": "node retention.js purge",
+    "retention:receipts": "node retention.js receipts",
+    "test:offline": "node scripts/check-offline-recovery.mjs",
+    "demo": "node demo-launch.js",
+    "test:browser": "node scripts/check-browser.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "jsqr": "1.4.0",
+    "qrcode-generator": "1.4.4"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  },
+  "license": "MIT",
+  "description": "Offline-capable QR attendance, movement and checkpoint tracking",
+  "author": "milknuts524",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/milknuts524/TransChecker-OSS.git"
+  }
+}

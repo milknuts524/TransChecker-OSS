@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title data-i18n="TransChecker｜参加者QR">TransChecker｜参加者QR</title>
+<link rel="stylesheet" href="/tag.css">
+<script defer src="/qr.js"></script>
+<script type="module" src="/tag.js"></script>
+</head>
+<body><header class="tag-language"><nav class="language-switch" aria-label="Language"><button type="button" data-locale="ja" lang="ja">Jp</button><button type="button" data-locale="en" lang="en">En</button></nav></header><main>
+<h1>TransChecker</h1>
+<p id="status" role="status"><span data-i18n="QRを準備しています">QRを準備しています</span></p>
+<div id="print-controls" hidden>
+<label for="layout"><span data-i18n="A4印刷形式">A4印刷形式</span></label>
+<select id="layout">
+<option value="single" data-i18n="大きく1人分">大きく1人分</option>
+<option value="cards" data-i18n="6人分（2列×3段）">6人分（2列×3段）</option>
+<option value="wristband" data-i18n="リストバンド27mm幅（10人分）">リストバンド27mm幅（10人分）</option>
+</select>
+<button id="print" type="button"><span data-i18n="紙に印刷／PDFで保存">紙に印刷／PDFで保存</span></button>
+<p id="layout-help"></p>
+<p><span data-i18n="印刷設定はA4縦・倍率100%・ヘッダーとフッターなしを選んでください。">印刷設定はA4縦・倍率100%・ヘッダーとフッターなしを選んでください。</span></p>
+</div>
+<div id="tags"></div>
+<p class="help"><span data-i18n="受付担当者にQRを提示してください。このリンクはQRの写しとして取り扱ってください。">受付担当者にQRを提示してください。このリンクはQRの写しとして取り扱ってください。</span></p>
+</main></body>
+</html>
