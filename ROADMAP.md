@@ -12,6 +12,7 @@ Updated: 2026-12-10. Public edition, MIT licensed. Scope: attendance, movement a
 - Two roles (operator / administrator), event grants, staff management, transactional credential/audit updates, backups and deletion receipts.
 - Japanese / English UI, isolated fictional demo with six participants and two roles.
 - Japanese / English CSV headers and system labels follow the UI language; API defaults to Japanese and accepts `lang=ja|en`. User data, IDs, JST timestamps, UTF-8 BOM, CRLF and formula protection are preserved. Unsupported languages return HTTP 400. Offline asset cache updated to deliver the new export links.
+- Configurable CSV timezone per page/export: defaults to `Asia/Tokyo` with unchanged JST output; API accepts a named `timezone`. Other zones use zone-labelled headers and per-timestamp UTC offsets, including DST changes. No stored timestamps are modified. The selector resets to JST on reload, retains its value across Jp/En changes, and is not persisted as an event/server setting. Invalid/empty/numeric-offset zones return HTTP 400.
 - Independent browser storage namespace and rejection of unsupported database tables.
 
 ## Verification
@@ -23,11 +24,13 @@ Updated: 2026-12-10. Public edition, MIT licensed. Scope: attendance, movement a
 
 - 2026-12-10 CSV localization: `npm test` passed all 21 tests on Node 22.22.3 and Node 26.0.0, including unchanged Japanese defaults, English headers/status/stages, preserved Japanese user data and JST timestamps, and unsupported-language rejection. `npm run test:browser` passed actual Japanese/English CSV downloads after UI switching with no page errors. `npm run test:offline` passed restart, simulated 24h/73h, handoff and lost-acknowledgement recovery. Browser acceptance and offline recovery also passed on Node 22.22.3. Published CSV implementation: `311ad50`. GitHub Actions Node 22/24 both passed: https://github.com/milknuts524/TransChecker-OSS/actions/runs/48494917571 .
 
+- 2026-12-10 CSV timezone: all 25 tests passed on Node 22.22.3 and Node 26.0.0. Coverage includes unchanged default/explicit JST output, UTC date rollover, half-hour offsets, DST overlap/summer time, both CSV timestamp columns and languages, unchanged non-time data, invalid values and re-export after a timezone change. Chrome browser acceptance passed actual UTC, America/New_York and JST downloads, UI-language switching, initial JST selection and the 430px viewport with no page errors. `npm run test:offline` also passed restart, simulated 24h/73h, operator handoff and lost-acknowledgement recovery on Node 26.0.0. GitHub Actions verification will be recorded after publication. Browser/server zone lists and rules depend on their Intl/ICU versions; real device coverage remains pending.
+
 These are automated checks and browser emulation, not real iPhone/iPad/Android/Windows fleet validation or a real 72-hour endurance run.
 
 ## Next
 
-- [ ] Review translations and localize remaining guides, configure export timezones (currently JST), and add more languages.
+- [ ] Review translations and localize remaining guides, and add more languages.
 - [ ] Validate Windows startup and mixed mobile devices, secure camera access and shared-device handoff.
 - [ ] Add browser regressions for event-permission changes and further reconnection races.
 - [ ] Verify real 72-hour operation, OS power-saving effects and storage retention.

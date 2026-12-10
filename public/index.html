@@ -212,6 +212,9 @@
       <h2><span data-i18n="タグ一覧">タグ一覧</span></h2>
       <div class="row">
         <button id="refresh" type="button"><span data-i18n="最新の同期結果を取得">最新の同期結果を取得</span></button>
+        <label><span data-i18n="CSVのタイムゾーン">CSVのタイムゾーン</span>
+          <select id="csv-timezone"><option value="Asia/Tokyo">Asia/Tokyo (JST)</option></select>
+        </label>
         <a id="export-csv" href="/api/summary.csv" download=""><span data-i18n="CSVを書き出す">CSVを書き出す</span></a>
       </div>
       <p id="summary-status" role="status"></p>

@@ -1,3 +1,4 @@
+import { createCsvTime } from './csv-time.js';
 import { assertSupportedSchema } from './database-schema.js';
 import { prepareStaffStore } from './staff-store.js';
 import { randomUUID } from 'node:crypto';
@@ -224,11 +225,6 @@ function valid(event) {
 function validDeviceName(name) {
   return name === null || typeof name === 'string' && name.trim() && name.length <= 80;
 }
-const csvTime = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'Asia/Tokyo',
-  dateStyle: 'short',
-  timeStyle: 'medium'
-});
 function csvCell(value) {
   const content = String(value);
   const safe = /^[\t\r\n]|^\s*[=+\-@＝＋－＠]/u.test(content) ? "'" + content : content;
@@ -246,9 +242,9 @@ const csvLabels = {
     issue: 'Check-in', passage: 'Checkpoint', boarding: 'Boarding', arrival: 'Arrival'
   }
 };
-function exportSummary(res, training, staff, language = 'ja') {
+function exportSummary(res, training, staff, language, csvTime) {
   const labels = csvLabels[language];
-  const rows = [labels.headers];
+  const rows = [labels.headers.map((header, index) => [3, 4].includes(index) ? header.replace('JST', csvTime.label) : header)];
   for (const row of summary.iterate(training.id)) {
     rows.push([training.name, row.person, row.clockConflict ? labels.review : row.location ?? labels[row.kind], csvTime.format(row.recorded), csvTime.format(row.received), row.clockConflict ? labels.clock : row.issued ? labels.issued : labels.pending, row.tripName ?? '', row.stage === 'boarding' ? labels.boarding : row.stage === 'arrival' ? labels.arrival : '', row.deviceName ?? '']);
   }
@@ -502,7 +498,14 @@ async function handle(req, res) {
       if (url.pathname.endsWith('.csv')) {
         const language = url.searchParams.get('lang') ?? 'ja';
         if (!Object.hasOwn(csvLabels, language)) return json(400, { error: 'Unsupported CSV language' });
-        return exportSummary(res, training, account.id, language);
+        let csvTime;
+        try {
+          csvTime = createCsvTime(url.searchParams.get('timezone') ?? 'Asia/Tokyo');
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error;
+          return json(400, { error: 'Unsupported CSV timezone' });
+        }
+        return exportSummary(res, training, account.id, language, csvTime);
       }
       const counts = new Map(tripCounts.all({
         training: training.id

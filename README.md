@@ -17,7 +17,7 @@ It is an early-stage, self-hosted web application. Contributions, translations a
 - IndexedDB queues, idempotent synchronization, out-of-order delivery handling, separate event sessions, and cancellation history.
 - Tag replacement, duplicate-ID merging and undo, preserving original record IDs.
 - Operator and administrator accounts, event-scoped access, audit trails, CSV export, SQLite backup and restore, and closed-event deletion tools.
-- Japanese / English UI switch. CSV headings and system labels follow the selected UI language; Japanese output remains available via Jp. CSV timestamps use Japan Standard Time (JST). Translation review, configurable export timezones and further languages remain on the roadmap. User-entered names and identifiers are not translated.
+- Japanese / English UI switch. CSV headings and system labels follow the selected UI language; Japanese output remains available via Jp. CSV timestamps default to Japan Standard Time (JST); the CSV timezone selector supports other named timezones. Translation review and further languages remain on the roadmap. User-entered names and identifiers are not translated.
 
 ## Quick start
 
@@ -70,6 +70,10 @@ Central login lasts 12 hours; a previously authenticated operator may record off
 Anonymous QR issuance does not make all resulting data anonymous: rosters, locations and timestamps may identify people. Define retention and access rules for your deployment. The code license does not publish or grant rights to participant data. See [SECURITY.md](SECURITY.md).
 
 CSV API: `/api/summary.csv?training=<event-id>&lang=en` exports English; `lang=ja` or an omitted `lang` exports Japanese. Other language values return HTTP 400. Event, checkpoint, trip and device names and tag IDs are preserved. CSV retains UTF-8 BOM, CRLF line endings and spreadsheet formula protection.
+
+Choose **CSV timezone** beside the export button before downloading. The initial value is `Asia/Tokyo` (JST), independent of the device timezone and UI language. The selection applies to exports from this page and resets to JST on reload; it is not an event or server setting. Changing Jp/En keeps the selected timezone. Available choices come from the browser's timezone list, plus JST and UTC.
+
+For API exports, add `&timezone=UTC` or `&timezone=America%2FNew_York` (URL-encode named IANA timezones). Omitting `timezone` or using `Asia/Tokyo` preserves the existing JST headers and timestamp text. Other zones appear in both time-column headers (aliases may be normalized); each timestamp includes its UTC offset, for example `2026-11-01 01:30:00 UTC-04:00`, so repeated local hours during daylight-saving changes remain distinguishable. Invalid, empty or numeric-offset timezone values return HTTP 400. Supported zones and timezone rules depend on the server's Node.js/ICU data. Only exported text changes; stored timestamps and the rest of the UI remain unchanged.
 
 ## Tests and maintenance
 

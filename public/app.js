@@ -1336,8 +1336,14 @@ byId('close-training').onclick = async event => {
     button.disabled = false;
   }
 };
+// Keep the export zone independent of UI language and the device timezone.
+const csvTimezone = byId('csv-timezone');
+const csvZones = [...new Set(['Asia/Tokyo', 'UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? [])])];
+csvTimezone.replaceChildren(...csvZones.map(zone => new Option(zone === 'Asia/Tokyo' ? 'Asia/Tokyo (JST)' : zone, zone)));
+csvTimezone.value = 'Asia/Tokyo';
+csvTimezone.addEventListener('change', updateCsvLink);
 function updateCsvLink() {
-  byId('export-csv').href = `/api/summary.csv?training=${encodeURIComponent(activeTraining)}&lang=${getLanguage()}`;
+  byId('export-csv').href = `/api/summary.csv?training=${encodeURIComponent(activeTraining)}&lang=${getLanguage()}&timezone=${encodeURIComponent(csvTimezone.value)}`;
 }
 window.addEventListener('languagechange', updateCsvLink);
 

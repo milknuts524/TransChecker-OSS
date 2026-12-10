@@ -286,6 +286,38 @@ test('concurrent recovery, retry, training isolation, and cancellation', {
     const invalid = await request(`/api/summary.csv?training=${older.id}&lang=fr`, { cookie: hq, status: 400 });
     assert.equal(invalid.status, 400);
   });
+  await t.test('CSV timezone changes both timestamp columns without changing other data', async () => {
+    const readZone = async (zone, language = 'ja') => {
+      const response = await request(`/api/summary.csv?training=${older.id}&lang=${language}&timezone=${encodeURIComponent(zone)}`, { cookie: hq });
+      return (await response.text()).trim().split('\r\n');
+    };
+    assert.deepEqual(await readZone('Asia/Tokyo'), csv);
+    for (const language of ['ja', 'en']) {
+      const utc = await readZone('UTC', language);
+      assert.ok(utc[0].includes(language === 'ja' ? '端末記録時刻（UTC）' : 'Device recorded time (UTC)'));
+      assert.ok(utc[0].includes(language === 'ja' ? '中央受信時刻（UTC）' : 'Server received time (UTC)'));
+      assert.equal(utc.length, csv.length);
+      // Fixtures have no embedded delimiters. Compare all non-time data in Japanese.
+      if (language === 'ja') {
+        for (let index = 1; index < csv.length; index++) {
+          const original = csv[index].split(',');
+          const converted = utc[index].split(',');
+          for (const column of [0, 1, 2, 5, 6, 7, 8]) assert.equal(converted[column], original[column]);
+          for (const column of [3, 4]) {
+            const jst = Date.parse(original[column].slice(1, -1).replace(' ', 'T') + '+09:00');
+            const utcValue = Date.parse(converted[column].slice(1, -1).replace(' UTC+00:00', 'Z').replace(' ', 'T'));
+            assert.equal(utcValue, jst);
+          }
+        }
+      }
+    }
+    for (const zone of ['', 'Not/AZone', '+09:00']) {
+      await request(`/api/summary.csv?training=${older.id}&timezone=${encodeURIComponent(zone)}`, { cookie: hq, status: 400 });
+    }
+    // Re-exporting the default after other zones leaves the old output unchanged.
+    const response = await request(`/api/summary.csv?training=${older.id}`, { cookie: hq });
+    assert.deepEqual((await response.text()).trim().split('\r\n'), csv);
+  });
   await t.test('reissue, merge, late upload and undo retain original tag IDs', async () => {
     const duplicate = histories[1][0][0].person;
     const change = (action, fields, status = 201) => post('/api/tags', hq, {

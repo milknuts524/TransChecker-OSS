@@ -7,6 +7,7 @@ export default {
   "6人の架空データです。参加者QRはログイン不要です。": "Six fictional participants. Participant QR display requires no login.",
   "6人分（2列×3段）": "6 people (2 columns × 3 rows)",
   "A4印刷形式": "A4 print layout",
+  "CSVのタイムゾーン": "CSV timezone",
   "CSVを書き出す": "Export CSV",
   "CSV出力": "CSV export",
   "IDをコピー": "Copy ID",

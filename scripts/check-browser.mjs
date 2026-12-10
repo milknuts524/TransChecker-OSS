@@ -51,15 +51,21 @@ try {
   }
   await page.locator('[data-locale=en]').click();await page.waitForFunction(()=>document.documentElement.lang==='en');
   if(id==='demo-hq'){
-   for(const [language,heading] of [['en','Event name'],['ja','イベント名']]){
+   assert.equal(await page.locator('#csv-timezone').inputValue(),'Asia/Tokyo');
+   for(const [language,heading,zone] of [['en','Event name','UTC'],['ja','イベント名','America/New_York'],['ja','イベント名','Asia/Tokyo']]){
+    await page.locator('#csv-timezone').selectOption(zone);
     await page.locator(`[data-locale=${language}]`).click();
     const href=await page.locator('#export-csv').getAttribute('href');
     assert.equal(new URL(href,base).searchParams.get('lang'),language);
+    assert.equal(new URL(href,base).searchParams.get('timezone'),zone);
     const downloadPromise=page.waitForEvent('download');await page.locator('#export-csv').click();
     const download=await downloadPromise;const stream=await download.createReadStream();const chunks=[];
     for await(const chunk of stream)chunks.push(chunk);
     const contents=Buffer.concat(chunks).toString('utf8');
     assert.ok(contents.startsWith('\uFEFF"'+heading+'"'));assert.ok(contents.includes(state.participants[0].person));
+    assert.ok(contents.split('\r\n')[0].includes(zone==='Asia/Tokyo'?'JST':zone));
+    if(zone==='UTC')assert.ok(contents.includes('UTC+00:00'));
+    if(zone==='America/New_York')assert.match(contents,/UTC-0[45]:00/);
    }
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await staffContext.close();
