@@ -24,9 +24,13 @@ Updated: 2026-12-10. Public edition, MIT licensed. Scope: attendance, movement a
 
 - 2026-12-10 CSV localization: `npm test` passed all 21 tests on Node 22.22.3 and Node 26.0.0, including unchanged Japanese defaults, English headers/status/stages, preserved Japanese user data and JST timestamps, and unsupported-language rejection. `npm run test:browser` passed actual Japanese/English CSV downloads after UI switching with no page errors. `npm run test:offline` passed restart, simulated 24h/73h, handoff and lost-acknowledgement recovery. Browser acceptance and offline recovery also passed on Node 22.22.3. Published CSV implementation: `311ad50`. GitHub Actions Node 22/24 both passed: https://github.com/milknuts524/TransChecker-OSS/actions/runs/48494917571 .
 
-- 2026-12-10 CSV timezone: all 25 tests passed on Node 22.22.3 and Node 26.0.0. Coverage includes unchanged default/explicit JST output, UTC date rollover, half-hour offsets, DST overlap/summer time, both CSV timestamp columns and languages, unchanged non-time data, invalid values and re-export after a timezone change. Chrome browser acceptance passed actual UTC, America/New_York and JST downloads, UI-language switching, initial JST selection and the 430px viewport with no page errors. `npm run test:offline` also passed restart, simulated 24h/73h, operator handoff and lost-acknowledgement recovery on Node 26.0.0. GitHub Actions verification will be recorded after publication. Browser/server zone lists and rules depend on their Intl/ICU versions; real device coverage remains pending.
+- 2026-12-10 CSV timezone: all 25 tests passed on Node 22.22.3 and Node 26.0.0. Coverage includes unchanged default/explicit JST output, UTC date rollover, half-hour offsets, DST overlap/summer time, both CSV timestamp columns and languages, unchanged non-time data, invalid values and re-export after a timezone change. Chrome browser acceptance passed actual UTC, America/New_York and JST downloads, UI-language switching, initial JST selection and the 430px viewport with no page errors. `npm run test:offline` also passed restart, simulated 24h/73h, operator handoff and lost-acknowledgement recovery on Node 26.0.0. Published timezone implementation: `555b06c`. GitHub Actions Node 22/24 both passed: https://github.com/milknuts524/TransChecker-OSS/actions/runs/48495793818 . Browser/server zone lists and rules depend on their Intl/ICU versions; real device coverage remains pending.
 
 These are automated checks and browser emulation, not real iPhone/iPad/Android/Windows fleet validation or a real 72-hour endurance run.
+
+## Publication materials
+
+- 2026-12-10: prepared an English-first note article with a Japanese version covering setup, the fictional demo, main features, offline limits and CSV timezone selection. An English cover was also prepared from the supplied banner. The article has not been posted to note; publication assets remain outside this source repository.
 
 ## Next
 
