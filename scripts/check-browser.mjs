@@ -50,6 +50,18 @@ try {
    await page.locator('#issue-button').click();await page.locator('#issue-result').filter({hasText:'保存しました'}).waitFor();await page.waitForFunction(()=>document.querySelector('#sync-status').textContent.includes('未送信の記録はありません'));
   }
   await page.locator('[data-locale=en]').click();await page.waitForFunction(()=>document.documentElement.lang==='en');
+  if(id==='demo-hq'){
+   for(const [language,heading] of [['en','Event name'],['ja','イベント名']]){
+    await page.locator(`[data-locale=${language}]`).click();
+    const href=await page.locator('#export-csv').getAttribute('href');
+    assert.equal(new URL(href,base).searchParams.get('lang'),language);
+    const downloadPromise=page.waitForEvent('download');await page.locator('#export-csv').click();
+    const download=await downloadPromise;const stream=await download.createReadStream();const chunks=[];
+    for await(const chunk of stream)chunks.push(chunk);
+    const contents=Buffer.concat(chunks).toString('utf8');
+    assert.ok(contents.startsWith('\uFEFF"'+heading+'"'));assert.ok(contents.includes(state.participants[0].person));
+   }
+  }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await staffContext.close();
  }
  const participant=await ctx.newPage();await participant.goto(base+`/tag#${state.training}:${state.participants[0].person}`);await participant.waitForFunction(()=>document.querySelectorAll('#tags img').length===1);

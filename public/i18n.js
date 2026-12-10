@@ -46,6 +46,7 @@ export function changeLanguage(code, persist = true) {
     }
   }
   refreshControls();
+  window.dispatchEvent(new Event('languagechange'));
 }
 function setup() {
   let preference = 'ja'; try { preference = localStorage.getItem(preferenceKey) ?? 'ja'; } catch { /* Default remains usable. */ }

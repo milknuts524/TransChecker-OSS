@@ -1,4 +1,4 @@
-const cacheName = 'transchecker-oss-v1';
+const cacheName = 'transchecker-oss-v2';
 const assets = ['/', '/tag', '/tag.js', '/tag.css', '/style.css', '/app.js', '/i18n.js', '/i18n-core.js', '/locales/en.js', '/session-policy.js', '/qr.js', '/scan.js'];
 
 self.addEventListener('install', event => {

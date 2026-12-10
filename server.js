@@ -234,10 +234,23 @@ function csvCell(value) {
   const safe = /^[\t\r\n]|^\s*[=+\-@＝＋－＠]/u.test(content) ? "'" + content : content;
   return '"' + safe.replaceAll('"', '""') + '"';
 }
-function exportSummary(res, training, staff) {
-  const rows = [['イベント名', 'タグID', '最終確認地点', '端末記録時刻（JST）', '中央受信時刻（JST）', '照合状況', '輸送便', '確認区分', '記録端末']];
+const csvLabels = {
+  ja: {
+    headers: ['イベント名', 'タグID', '最終確認地点', '端末記録時刻（JST）', '中央受信時刻（JST）', '照合状況', '輸送便', '確認区分', '記録端末'],
+    review: '要確認', clock: '端末時刻の前後関係を確認', issued: '発行済み', pending: '発行記録待ち',
+    issue: '受付', passage: '通過地点', boarding: '乗車', arrival: '到着'
+  },
+  en: {
+    headers: ['Event name', 'Tag ID', 'Last confirmed location', 'Device recorded time (JST)', 'Server received time (JST)', 'Reconciliation status', 'Shuttle trip', 'Confirmation type', 'Recording device'],
+    review: 'Needs review', clock: 'Check device timestamp order', issued: 'Issued', pending: 'Awaiting issuance record',
+    issue: 'Check-in', passage: 'Checkpoint', boarding: 'Boarding', arrival: 'Arrival'
+  }
+};
+function exportSummary(res, training, staff, language = 'ja') {
+  const labels = csvLabels[language];
+  const rows = [labels.headers];
   for (const row of summary.iterate(training.id)) {
-    rows.push([training.name, row.person, row.clockConflict ? '要確認' : row.location ?? locationsByKind[row.kind], csvTime.format(row.recorded), csvTime.format(row.received), row.clockConflict ? '端末時刻の前後関係を確認' : row.issued ? '発行済み' : '発行記録待ち', row.tripName ?? '', row.stage === 'boarding' ? '乗車' : row.stage === 'arrival' ? '到着' : '', row.deviceName ?? '']);
+    rows.push([training.name, row.person, row.clockConflict ? labels.review : row.location ?? labels[row.kind], csvTime.format(row.recorded), csvTime.format(row.received), row.clockConflict ? labels.clock : row.issued ? labels.issued : labels.pending, row.tripName ?? '', row.stage === 'boarding' ? labels.boarding : row.stage === 'arrival' ? labels.arrival : '', row.deviceName ?? '']);
   }
   const contents = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
   audit.record(training.id, 'csv-export', staff);
@@ -486,7 +499,11 @@ async function handle(req, res) {
     if (req.method === 'GET' && ['/api/summary', '/api/summary.csv'].includes(url.pathname)) {
       const training = findTraining.get(url.searchParams.get('training') ?? originalTraining);
       if (!training) return json(404, {});
-      if (url.pathname.endsWith('.csv')) return exportSummary(res, training, account.id);
+      if (url.pathname.endsWith('.csv')) {
+        const language = url.searchParams.get('lang') ?? 'ja';
+        if (!Object.hasOwn(csvLabels, language)) return json(400, { error: 'Unsupported CSV language' });
+        return exportSummary(res, training, account.id, language);
+      }
       const counts = new Map(tripCounts.all({
         training: training.id
       }).map(row => [row.trip, row]));

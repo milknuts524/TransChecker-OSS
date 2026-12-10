@@ -1,4 +1,4 @@
-import { m, joinMessages, localizedTime, setText, setTextAttribute, translatedOption, getMessage } from './i18n.js';
+import { m, joinMessages, localizedTime, setText, setTextAttribute, translatedOption, getMessage, getLanguage } from './i18n.js';
 import { recordingDeadline, canRecordOffline } from './session-policy.js';
 const byId = id => document.getElementById(id);
 const originalTraining = {
@@ -1336,6 +1336,11 @@ byId('close-training').onclick = async event => {
     button.disabled = false;
   }
 };
+function updateCsvLink() {
+  byId('export-csv').href = `/api/summary.csv?training=${encodeURIComponent(activeTraining)}&lang=${getLanguage()}`;
+}
+window.addEventListener('languagechange', updateCsvLink);
+
 function renderTrainings() {
   const selector = byId('training');
   const available = trainings.filter(training => canUseTraining(staff, training.id));
@@ -1349,7 +1354,7 @@ function renderTrainings() {
   const trainingId = byId('training-id');
   trainingId.hidden = staff?.role !== 'hq' || !activeTraining;
   setText(trainingId, trainingId.hidden ? '' : m("イベントID {0}", [activeTraining]));
-  byId('export-csv').href = `/api/summary.csv?training=${activeTraining}`;
+  updateCsvLink();
   updateTrainingClosure();
 }
 function ensureTrainingSelection() {

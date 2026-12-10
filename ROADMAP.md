@@ -11,6 +11,7 @@ Updated: 2026-12-10. Public edition, MIT licensed. Scope: attendance, movement a
 - Tag replacement, duplicate-ID merge and undo, cancellations and CSV export.
 - Two roles (operator / administrator), event grants, staff management, transactional credential/audit updates, backups and deletion receipts.
 - Japanese / English UI, isolated fictional demo with six participants and two roles.
+- Japanese / English CSV headers and system labels follow the UI language; API defaults to Japanese and accepts `lang=ja|en`. User data, IDs, JST timestamps, UTF-8 BOM, CRLF and formula protection are preserved. Unsupported languages return HTTP 400. Offline asset cache updated to deliver the new export links.
 - Independent browser storage namespace and rejection of unsupported database tables.
 
 ## Verification
@@ -20,11 +21,13 @@ Updated: 2026-12-10. Public edition, MIT licensed. Scope: attendance, movement a
 - Browser acceptance covers demo launch, two-role login, roster, attendance, movement counts, QR and three print layouts, tag history, Japanese/English and a narrow viewport.
 - 2026-12-10: all 20 Node tests passed on Node 22.22.3 and Node 26.0.0 on Mac. Both Chrome offline recovery and browser acceptance passed, with no page errors. The Node 22/24 GitHub Actions matrix also passed: https://github.com/milknuts524/TransChecker-OSS/actions/runs/48486032874 .
 
+- 2026-12-10 CSV localization: `npm test` passed all 21 tests on Node 22.22.3 and Node 26.0.0, including unchanged Japanese defaults, English headers/status/stages, preserved Japanese user data and JST timestamps, and unsupported-language rejection. `npm run test:browser` passed actual Japanese/English CSV downloads after UI switching with no page errors. `npm run test:offline` passed restart, simulated 24h/73h, handoff and lost-acknowledgement recovery. Browser acceptance and offline recovery also passed on Node 22.22.3. GitHub Actions Node 22/24 verification will be recorded after push.
+
 These are automated checks and browser emulation, not real iPhone/iPad/Android/Windows fleet validation or a real 72-hour endurance run.
 
 ## Next
 
-- [ ] Review translations; localize CSV headings and guides, configure export timezones (currently JST), and add more languages.
+- [ ] Review translations and localize remaining guides, configure export timezones (currently JST), and add more languages.
 - [ ] Validate Windows startup and mixed mobile devices, secure camera access and shared-device handoff.
 - [ ] Add browser regressions for event-permission changes and further reconnection races.
 - [ ] Verify real 72-hour operation, OS power-saving effects and storage retention.

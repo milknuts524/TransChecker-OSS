@@ -267,6 +267,25 @@ test('concurrent recovery, retry, training isolation, and cancellation', {
   assert.equal(csv.length, population + 1);
   assert.ok(csv.find(line => line.includes(issued.person)).includes('"集合場所"'));
   assert.ok(csv.every(line => !line.includes(newest.person)));
+  await t.test('CSV preserves Japanese defaults and localizes only system labels', async () => {
+    const readCsv = async language => {
+      const response = await request(`/api/summary.csv?training=${older.id}&lang=${language}`, { cookie: hq });
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-type'), /text\/csv/);
+      return (await response.text()).trim().split('\r\n');
+    };
+    assert.deepEqual(await readCsv('ja'), csv);
+    const english = await readCsv('en');
+    assert.equal(english.length, csv.length);
+    assert.equal(english[0], '"Event name","Tag ID","Last confirmed location","Device recorded time (JST)","Server received time (JST)","Reconciliation status","Shuttle trip","Confirmation type","Recording device"');
+    const japaneseRow = csv.find(line => line.includes(issued.person));
+    const englishRow = english.find(line => line.includes(issued.person));
+    assert.equal(englishRow, japaneseRow.replace('"発行済み"', '"Issued"').replace('"乗車"', '"Boarding"'));
+    assert.ok(englishRow.includes('"集合場所"'));
+    assert.ok(english.some(line => line.includes('"Arrival"')));
+    const invalid = await request(`/api/summary.csv?training=${older.id}&lang=fr`, { cookie: hq, status: 400 });
+    assert.equal(invalid.status, 400);
+  });
   await t.test('reissue, merge, late upload and undo retain original tag IDs', async () => {
     const duplicate = histories[1][0][0].person;
     const change = (action, fields, status = 201) => post('/api/tags', hq, {

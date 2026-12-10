@@ -17,7 +17,7 @@ It is an early-stage, self-hosted web application. Contributions, translations a
 - IndexedDB queues, idempotent synchronization, out-of-order delivery handling, separate event sessions, and cancellation history.
 - Tag replacement, duplicate-ID merging and undo, preserving original record IDs.
 - Operator and administrator accounts, event-scoped access, audit trails, CSV export, SQLite backup and restore, and closed-event deletion tools.
-- Japanese / English UI switch. English documentation is available now; translation review, English CSV headers, configurable export timezones and further languages remain on the roadmap. CSV currently uses Japanese headers and Japan Standard Time. User-entered names and identifiers are not translated.
+- Japanese / English UI switch. CSV headings and system labels follow the selected UI language; Japanese output remains available via Jp. CSV timestamps use Japan Standard Time (JST). Translation review, configurable export timezones and further languages remain on the roadmap. User-entered names and identifiers are not translated.
 
 ## Quick start
 
@@ -68,6 +68,8 @@ Camera access and offline caching require a secure browser context. Ignoring a c
 Central login lasts 12 hours; a previously authenticated operator may record offline for up to 72 hours from login. Re-authentication is required for synchronization after central session expiry. Changes to permissions cannot reach an offline device immediately. Another operator cannot submit the first operator's records. Queued records for a closed or unauthorized event remain on the device.
 
 Anonymous QR issuance does not make all resulting data anonymous: rosters, locations and timestamps may identify people. Define retention and access rules for your deployment. The code license does not publish or grant rights to participant data. See [SECURITY.md](SECURITY.md).
+
+CSV API: `/api/summary.csv?training=<event-id>&lang=en` exports English; `lang=ja` or an omitted `lang` exports Japanese. Other language values return HTTP 400. Event, checkpoint, trip and device names and tag IDs are preserved. CSV retains UTF-8 BOM, CRLF line endings and spreadsheet formula protection.
 
 ## Tests and maintenance
 
