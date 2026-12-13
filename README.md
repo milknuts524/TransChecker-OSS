@@ -82,7 +82,7 @@ npm test
 npm run test:offline  # installed Google Chrome required; no browser download is performed
 ```
 
-Set `TRANS_CHROME_PATH` to an absolute Chrome executable path if detection fails. Tests use fictional data, temporary SQLite databases and disposable browser profiles. Browser restart, simulated 24h/73h expiry, operator handoff, lost responses and duplicate-free resending are covered. Simulated time is **not** a real 72-hour endurance test.
+Set `TRANS_CHROME_PATH` to an absolute Chrome executable path if detection fails. Tests use fictional data, temporary SQLite databases and disposable browser profiles. Browser restart, simulated 24h/73h expiry, operator handoff, lost responses and duplicate-free resending are covered. The same browser check changes permissions through the administrator API: event access removal/re-grant with mixed-event queues, login-code rotation, and account disable. It checks rejected uploads, retained record identity, recovery after reauthorization, and disabled-account records surviving restart. Controlled network gates also check grant removal before upload authorization and after commit/before acknowledgement, plus two tabs submitting the same queued record while one reply is lost. Simulated time is **not** a real 72-hour endurance test.
 
 Back up with `npm run backup -- <new-folder>` and restore with `npm run restore -- <backup-folder> <new-folder>`. Backups include credentials as hashes and access settings; restrict access to them. Restore into a new directory, verify it, and stop all servers before replacing a live database. Use `TRANS_DB` and `TRANS_STAFF_FILE` to point a verification instance at the restored files. Existing sessions are excluded from backups.
 

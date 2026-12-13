@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { DatabaseSync } from 'node:sqlite';
 import { chromium } from 'playwright-core';
+import { randomUUID } from 'node:crypto';
 import { digest, secret } from '../staff.js';
 
 // Only fictional accounts, a temporary DB and a disposable persistent browser profile.
@@ -53,8 +54,8 @@ async function launch(base, offset = 0, offline = false) {
   await page.goto(base);
   return page;
 }
-async function login(page, id) {
-  await page.locator('#staff-id').fill(id); await page.locator('#staff-code').fill(code);
+async function login(page, id, loginCode = code) {
+  await page.locator('#staff-id').fill(id); await page.locator('#staff-code').fill(loginCode);
   await page.locator('#login-form button').click();
   await page.locator('#issue').waitFor({ state: 'visible' });
   await page.waitForFunction(id => document.querySelector('#signed-in-as').textContent.includes(id), id);
@@ -152,8 +153,174 @@ try {
   await waitUntil(async () => (await pending(page)).length === 0, 'recovery after recording expiry');
   assert.equal(count('field-a'), 3); assert.equal(count('field-b'), 1);
   assert.equal(query('SELECT COUNT(DISTINCT id) n FROM events')[0].n, 4);
+  // Change real server authorization via the administrator API while the browser is offline.
+  const admin = async (path, body, expected = 200) => {
+    const response = await fetch(base + path, { method: body ? 'POST' : 'GET',
+      headers: { 'Content-Type': 'application/json', Cookie: cookie },
+      ...(body ? { body: JSON.stringify(body) } : {}) });
+    assert.equal(response.status, expected, path);
+    return response.json();
+  };
+  const changeStaff = async (action, fields = {}) => {
+    const { revision } = await admin('/api/staff');
+    return admin('/api/staff', { action, id: 'field-a', expected: revision, request: randomUUID(), ...fields });
+  };
+  const other = await admin('/api/trainings', { name: '架空権限確認イベント' }, 201);
+  await context.close(); context = null; page = await launch(base);
+  await page.locator('#issue').waitFor({ state: 'visible' });
+  await page.waitForFunction(id => [...document.querySelector('#training').options].some(option => option.value === id), other.id);
+  await page.locator('#training').selectOption(training);
+  await context.setOffline(true); await issue(page);
+  await waitUntil(async () => (await pending(page)).length === 1, 'record before scope removal');
+  const revokedRecord = (await pending(page))[0];
+  await page.locator('#training').selectOption(other.id); await issue(page);
+  await waitUntil(async () => (await pending(page)).length === 2, 'second event record');
+  const allowedRecord = (await pending(page)).find(entry => entry.training === other.id);
+  await changeStaff('scope', { trainings: [other.id] });
+  await context.setOffline(false);
+  // A stale client submission must also be rejected, even if online refresh already updated the UI.
+  assert.equal(await page.evaluate(async entry => (await fetch('/api/events', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify([entry])
+  })).status, revokedRecord), 403);
+  await page.locator('#retry').click();
+  await page.waitForFunction(id => ![...document.querySelector('#training').options].some(option => option.value === id), training);
+  await page.locator('#retry').click();
+  await waitUntil(async () => (await pending(page)).length === 1, 'allowed event synchronizes while revoked event is held');
+  assert.deepEqual(await pending(page), [revokedRecord]);
+  assert.equal(query('SELECT COUNT(*) n FROM events WHERE id=?', revokedRecord.id)[0].n, 0);
+  assert.equal(query('SELECT COUNT(*) n FROM events WHERE id=?', allowedRecord.id)[0].n, 1);
+  await page.locator('#sync-status').filter({ hasText: 'この権限では送信できない記録 1件' }).waitFor();
+  // Restart preserves the blocked record. Re-grant and re-authenticate the original owner.
+  await context.close(); context = null; page = await launch(base);
+  await page.locator('#issue').waitFor({ state: 'visible' });
+  assert.deepEqual(await pending(page), [revokedRecord]);
+  await changeStaff('scope', { trainings: null });
+  await page.locator('#logout').click(); await login(page, 'field-a');
+  await waitUntil(async () => (await pending(page)).length === 0, 're-granted record acknowledged');
+  for (const entry of [revokedRecord, allowedRecord]) {
+    const stored = query('SELECT * FROM events WHERE id=?', entry.id)[0];
+    for (const key of ['training', 'staff', 'recorded', 'device', 'device_name']) assert.equal(stored[key], entry[key]);
+  }
+  await page.locator('#training').selectOption(training);
+  // Deterministically pause before server authorization, then revoke the event grant.
+  await context.setOffline(true); await issue(page);
+  await waitUntil(async () => (await pending(page)).length === 1, 'record before in-flight revocation');
+  const inFlight = (await pending(page))[0];
+  let intercepted = false, releaseRequest;
+  const requestGate = new Promise(resolve => { releaseRequest = resolve; });
+  await page.route('**/api/events', async route => {
+    if (intercepted) return route.abort();
+    intercepted = true; await requestGate;
+    const response = await route.fetch();
+    assert.equal(response.status(), 403);
+    await route.fulfill({ response });
+  });
+  await context.setOffline(false);
+  await waitUntil(() => intercepted, 'upload intercepted before authorization');
+  await changeStaff('scope', { trainings: [other.id] });
+  const refused = page.waitForResponse(response => response.url() === base + '/api/events' && response.status() === 403);
+  releaseRequest(); await refused;
+  await page.waitForFunction(id => ![...document.querySelector('#training').options].some(option => option.value === id), training);
+  assert.deepEqual(await pending(page), [inFlight]);
+  assert.equal(query('SELECT COUNT(*) n FROM events WHERE id=?', inFlight.id)[0].n, 0);
+  await page.unroute('**/api/events');
+  await changeStaff('scope', { trainings: null });
+  await page.locator('#logout').click(); await login(page, 'field-a');
+  await waitUntil(async () => (await pending(page)).length === 0, 'in-flight rejection recovers after grant');
+
+  // Revoke after the server commits but before its acknowledgement reaches the browser.
+  await page.locator('#training').selectOption(training);
+  await context.setOffline(true); await issue(page);
+  await waitUntil(async () => (await pending(page)).length === 1, 'record before delayed acknowledgement');
+  const committed = (await pending(page))[0];
+  let committedResponse = false, releaseAck;
+  const ackGate = new Promise(resolve => { releaseAck = resolve; });
+  await page.route('**/api/events', async route => {
+    if (committedResponse) return route.abort();
+    const response = await route.fetch(); assert.equal(response.status(), 200);
+    committedResponse = true; await ackGate; await route.fulfill({ response });
+  });
+  await context.setOffline(false);
+  await waitUntil(() => committedResponse, 'server committed before delayed acknowledgement');
+  assert.deepEqual(await pending(page), [committed]);
+  assert.equal(query('SELECT COUNT(*) n FROM events WHERE id=?', committed.id)[0].n, 1);
+  await changeStaff('scope', { trainings: [other.id] });
+  releaseAck();
+  await waitUntil(async () => (await pending(page)).length === 0, 'valid acknowledgement clears committed record');
+  await page.unroute('**/api/events');
+  await changeStaff('scope', { trainings: null });
+  await page.locator('#logout').click(); await login(page, 'field-a');
+
+  // Two tabs read the same IndexedDB queue before either receives an acknowledgement.
+  await page.locator('#training').selectOption(training);
+  const second = await context.newPage();
+  second.on('pageerror', error => errors.push(error.message));
+  await second.goto(base); await second.locator('#issue').waitFor({ state: 'visible' });
+  await context.setOffline(true); await issue(page);
+  await waitUntil(async () => (await pending(page)).length === 1, 'record shared by two tabs');
+  const shared = (await pending(page))[0];
+  const requests = [], responses = [];
+  let releaseTabs;
+  const tabsGate = new Promise(resolve => { releaseTabs = resolve; });
+  const tabRoute = async route => {
+    requests.push(route.request().postDataJSON());
+    const index = requests.length;
+    if (index > 2) return route.abort();
+    await tabsGate;
+    const response = await route.fetch(); responses.push(response.status());
+    if (index === 1) await route.abort(); // Lose one reply; the other tab receives a valid acknowledgement.
+    else await route.fulfill({ response });
+  };
+  await page.route('**/api/events', tabRoute); await second.route('**/api/events', tabRoute);
+  await context.setOffline(false);
+  await waitUntil(() => requests.length === 2, 'both tabs submitted the shared record');
+  for (const batch of requests) assert.deepEqual(batch, [shared]);
+  assert.deepEqual(await pending(page), [shared]);
+  releaseTabs();
+  await waitUntil(async () => responses.length === 2 && (await pending(page)).length === 0, 'concurrent tabs acknowledge without duplicates');
+  assert.deepEqual(responses, [200, 200]);
+  await page.unroute('**/api/events'); await second.close();
+  for (const entry of [inFlight, committed, shared]) {
+    const stored = query('SELECT * FROM events WHERE id=?', entry.id);
+    assert.equal(stored.length, 1);
+    for (const key of ['training', 'staff', 'recorded', 'device', 'device_name']) assert.equal(stored[0][key], entry[key]);
+  }
+  await page.locator('#retry').click();
+  await context.setOffline(true); await issue(page);
+  await waitUntil(async () => (await pending(page)).length === 1, 'record before code rotation');
+  const rotatedRecords = await pending(page);
+  const rotated = await changeStaff('rotate');
+  const unauthorized = page.waitForResponse(response => ['/api/events', '/api/session'].some(path => response.url() === base + path) && response.status() === 401);
+  await context.setOffline(false); await unauthorized;
+  await page.locator('#sign-in').waitFor({ state: 'visible' });
+  assert.deepEqual(await pending(page), rotatedRecords);
+  assert.equal(query('SELECT COUNT(*) n FROM events WHERE id=?', rotatedRecords[0].id)[0].n, 0);
+  await login(page, 'field-a', rotated.code);
+  await waitUntil(async () => (await pending(page)).length === 0, 'new credential recovers original owner records');
+  const rotatedStored = query('SELECT * FROM events WHERE id=?', rotatedRecords[0].id)[0];
+  for (const key of ['training', 'staff', 'recorded', 'device', 'device_name']) assert.equal(rotatedStored[key], rotatedRecords[0][key]);
+  await page.locator('#retry').click();
+  assert.equal(query('SELECT COUNT(*) n FROM events WHERE id=?', rotatedRecords[0].id)[0].n, 1);
+  await context.setOffline(true); await issue(page);
+  await waitUntil(async () => (await pending(page)).length === 1, 'record before account disabled');
+  const disabledRecords = await pending(page);
+  await changeStaff('disable');
+  const disabled = page.waitForResponse(response => ['/api/events', '/api/session'].some(path => response.url() === base + path) && response.status() === 401);
+  await context.setOffline(false); await disabled;
+  await page.locator('#sign-in').waitFor({ state: 'visible' });
+  assert.deepEqual(await pending(page), disabledRecords);
+  await page.locator('#staff-id').fill('field-a'); await page.locator('#staff-code').fill(rotated.code);
+  const rejectedLogin = page.waitForResponse(response => response.url() === base + '/api/login' && response.status() === 401);
+  await page.locator('#login-form button').click(); await rejectedLogin;
+  assert.deepEqual(await pending(page), disabledRecords);
+  assert.equal(query('SELECT COUNT(*) n FROM events WHERE id=?', disabledRecords[0].id)[0].n, 0);
+  await context.close(); context = null; page = await launch(base);
+  await page.locator('#sign-in').waitFor({ state: 'visible' });
+  assert.deepEqual(await pending(page), disabledRecords);
+  assert.equal(query('SELECT COUNT(*) n FROM events')[0].n, 10);
+  assert.equal(query('SELECT COUNT(DISTINCT id) n FROM events')[0].n, 10);
   assert.deepEqual(errors, []);
-  console.log('PASS: browser restart, simulated 24h/73h, retained checkpoint/device/staff/training/time, staff handoff, lost acknowledgement, idempotent resend, original-staff recovery; 4 records, no loss or double count.');
+  console.log('PASS: browser restart, simulated 24h/73h, retained checkpoint/device/staff/training/time, staff handoff, lost acknowledgement, idempotent resend, original-staff recovery, scope removal/re-grant with mixed-event queues, code rotation and account disable; in-flight revocation before authorization and after commit, concurrent tabs with a lost reply; 10 acknowledged records and 1 disabled-account record retained, no loss or double count.');
 } finally {
   await context?.close();
   if (server && server.exitCode === null && server.signalCode === null) { const stopped = once(server, 'exit'); server.kill(); await stopped; }

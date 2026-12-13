@@ -1,6 +1,6 @@
 # Roadmap / 進捗
 
-Updated: 2026-12-10. Public edition, MIT licensed. Scope: attendance, movement and checkpoint confirmation. English and Japanese documentation are available; further localization is welcome.
+Updated: 2026-12-13. Public edition, MIT licensed. Scope: attendance, movement and checkpoint confirmation. English and Japanese documentation are available; further localization is welcome.
 
 ## Implemented
 
@@ -26,17 +26,23 @@ Updated: 2026-12-10. Public edition, MIT licensed. Scope: attendance, movement a
 
 - 2026-12-10 CSV timezone: all 25 tests passed on Node 22.22.3 and Node 26.0.0. Coverage includes unchanged default/explicit JST output, UTC date rollover, half-hour offsets, DST overlap/summer time, both CSV timestamp columns and languages, unchanged non-time data, invalid values and re-export after a timezone change. Chrome browser acceptance passed actual UTC, America/New_York and JST downloads, UI-language switching, initial JST selection and the 430px viewport with no page errors. `npm run test:offline` also passed restart, simulated 24h/73h, operator handoff and lost-acknowledgement recovery on Node 26.0.0. Published timezone implementation: `555b06c`. GitHub Actions Node 22/24 both passed: https://github.com/milknuts524/TransChecker-OSS/actions/runs/48495793818 . Browser/server zone lists and rules depend on their Intl/ICU versions; real device coverage remains pending.
 
+- 2026-12-13 permission-change browser regression: `npm run test:offline` now changes staff permissions through the real administrator API with a temporary DB and disposable Chrome profile. It verifies HTTP 403 for a stale revoked-event submission, holds that record across browser restart, uploads the permitted event from a mixed-event queue, and recovers the held record after re-grant. Code rotation invalidates the old session (HTTP 401); the same operator can recover using the new code with original record identity and timestamps. Disabled accounts cannot sign in or upload, and their unsent record survives restart. The final record counts including the added race cases are recorded below. `npm run test:offline` passed on Node 22.22.3 and Node 26.0.0 with no page errors; `npm test` passed all 25 tests on Node 26.0.0. The additional in-flight and two-tab cases are recorded below.
+
+- 2026-12-13 reconnection races: extended the same browser regression with controlled network gates. A dispatched browser upload is held before forwarding to the server; removing its event grant yields HTTP 403, retains the original queue entry, and re-grant recovers it. Separately, the server commits before its acknowledgement is held; revoking the grant then delivering the valid acknowledgement clears the already-stored entry without duplication. Two tabs submit the same IndexedDB record before either acknowledgement arrives; both server requests succeed, one reply is lost, and the other clears the queue with exactly one central record. Original IDs, event/operator/device identity and timestamps are checked. Final expected state is ten acknowledged records and one disabled-account record retained across restart. `npm run test:offline` passed on Node 22.22.3 and Node 26.0.0 with no page errors; `npm test` passed all 25 tests on Node 26.0.0. GitHub Actions verification will be recorded after push; the workflow runs Node unit/integration tests, while the Chrome regression results above are local. Network gates simulate these boundaries; slow request-body races inside the server and operator switching between tabs during an upload remain unverified.
+
 These are automated checks and browser emulation, not real iPhone/iPad/Android/Windows fleet validation or a real 72-hour endurance run.
 
 ## Publication materials
 
-- 2026-12-10: prepared an English-first note article with a Japanese version covering setup, the fictional demo, main features, offline limits and CSV timezone selection. An English cover was also prepared from the supplied banner. The article has not been posted to note; publication assets remain outside this source repository.
+- 2026-12-10: prepared an English-first note article with a Japanese version covering setup, the fictional demo, main features, offline limits and CSV timezone selection. An English cover was also prepared from the supplied banner. Posted to note, confirmed by the author on 2026-12-13: https://note.com/real_quoll1408/n/ndff48f5b04a6 . Publication assets remain outside this source repository.
 
 ## Next
 
 - [ ] Review translations and localize remaining guides, and add more languages.
 - [ ] Validate Windows startup and mixed mobile devices, secure camera access and shared-device handoff.
-- [ ] Add browser regressions for event-permission changes and further reconnection races.
+- [x] Add browser regressions for event access removal/re-grant, login-code rotation and disabled accounts.
+- [x] Verify permission removal before upload authorization, after server commit/before acknowledgement, and simultaneous two-tab retries with one lost reply.
+- [ ] Verify slow request-body permission changes and cross-tab operator switching during uploads.
 - [ ] Verify real 72-hour operation, OS power-saving effects and storage retention.
 - [ ] Test actual-size printouts, QR readability and wristband material when devices/paper are available.
 - [ ] Actual print / cut / distribution speed is on hold. Software preparation time has not been measured and must not be described as print speed.
