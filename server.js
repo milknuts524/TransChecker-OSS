@@ -338,7 +338,7 @@ async function handle(req, res) {
     }
     if (!url.pathname.startsWith('/api/')) return json(404, {});
     const session = findSession.get(sessionToken, Date.now());
-    const account = session ? readStaff().get(session.staff) : undefined;
+    let account = session ? readStaff().get(session.staff) : undefined;
     if (!account || account.disabled || account.hash !== session.credential || account.role !== session.role) {
       if (session) deleteSession.run(sessionToken);
       return json(401, {});
@@ -360,7 +360,7 @@ async function handle(req, res) {
           status,
           code,
           replayed
-        } = staffManagement.change(await readJson(req), account);
+        } = staffManagement.change(await readAuthenticatedJson(), account);
         return json(status, {
           code,
           ...(replayed ? {
@@ -374,8 +374,20 @@ async function handle(req, res) {
     if (req.method === 'GET' && trainingInQuery && !canAccessTraining(account, trainingInQuery)) {
       return json(403, {});
     }
-    async function readScopedJson() {
+    async function readAuthenticatedJson() {
       const body = await readJson(req);
+      // Receiving a body yields to other requests, including account changes/logout.
+      // Revalidate the original session after the entire body arrives, before any writes.
+      const currentSession = findSession.get(sessionToken, Date.now());
+      const currentAccount = currentSession ? readStaff().get(currentSession.staff) : undefined;
+      if (!currentAccount || currentAccount.disabled || currentAccount.hash !== currentSession.credential || currentAccount.role !== currentSession.role) {
+        throw Object.assign(new Error('Session revoked while receiving request'), { status: 401 });
+      }
+      account = currentAccount;
+      return body;
+    }
+    async function readScopedJson() {
+      const body = await readAuthenticatedJson();
       const records = Array.isArray(body) ? body : [body];
       for (const record of records) {
         const training = record?.training ?? (url.pathname === '/api/events' && record?.training === undefined ? originalTraining : null);

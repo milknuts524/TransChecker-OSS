@@ -286,6 +286,70 @@ try {
     for (const key of ['training', 'staff', 'recorded', 'device', 'device_name']) assert.equal(stored[0][key], entry[key]);
   }
   await page.locator('#retry').click();
+  // Switching the shared login in another tab must not send A's records as B.
+  await context.setOffline(true); await issue(page);
+  await waitUntil(async () => (await pending(page)).length === 1, 'A record before cross-tab switch');
+  const switchedRecord = (await pending(page))[0];
+  let switchIntercepted = false, releaseSwitch, switchStatus;
+  const switchGate = new Promise(resolve => { releaseSwitch = resolve; });
+  await page.route('**/api/events', async route => {
+    if (switchIntercepted) return route.abort();
+    switchIntercepted = true; await switchGate;
+    const response = await route.fetch(); switchStatus = response.status();
+    await route.fulfill({ response });
+  });
+  await context.setOffline(false);
+  await waitUntil(() => switchIntercepted, 'A upload held while another tab changes login');
+  const operatorTab = await context.newPage();
+  operatorTab.on('pageerror', error => errors.push(error.message));
+  await operatorTab.route('**/api/events', route => route.abort());
+  await operatorTab.goto(base); await operatorTab.locator('#issue').waitFor({ state: 'visible' });
+  await operatorTab.locator('#logout').click(); await login(operatorTab, 'field-b');
+  await page.waitForFunction(() => document.querySelector('#signed-in-as').textContent.includes('field-b'));
+  releaseSwitch();
+  await waitUntil(() => switchStatus !== undefined, 'old session response after switch');
+  assert.equal(switchStatus, 401);
+  assert.deepEqual(await pending(page), [switchedRecord]);
+  assert.equal(query('SELECT COUNT(*) n FROM events WHERE id=?', switchedRecord.id)[0].n, 0);
+  assert.ok((await page.locator('#signed-in-as').innerText()).includes('field-b'));
+  await page.unroute('**/api/events');
+  await operatorTab.locator('#logout').click(); await login(operatorTab, 'field-a');
+  await page.waitForFunction(() => document.querySelector('#signed-in-as').textContent.includes('field-a'));
+  await waitUntil(async () => (await pending(page)).length === 0, 'A returns and recovers its record');
+
+  // An already committed A acknowledgement can arrive after B records a new item.
+  await context.setOffline(true); await issue(page);
+  await waitUntil(async () => (await pending(page)).length === 1, 'A record before delayed cross-tab acknowledgement');
+  const switchedAck = (await pending(page))[0];
+  let switchCommitted = false, releaseSwitchAck;
+  const switchAckGate = new Promise(resolve => { releaseSwitchAck = resolve; });
+  await page.route('**/api/events', async route => {
+    if (switchCommitted) return route.abort();
+    const response = await route.fetch(); assert.equal(response.status(), 200);
+    switchCommitted = true; await switchAckGate; await route.fulfill({ response });
+  });
+  await context.setOffline(false);
+  await waitUntil(() => switchCommitted, 'A committed before switching to B');
+  await operatorTab.locator('#logout').click(); await login(operatorTab, 'field-b');
+  await page.waitForFunction(() => document.querySelector('#signed-in-as').textContent.includes('field-b'));
+  await issue(operatorTab);
+  await waitUntil(async () => (await pending(page)).length === 2, 'B queues new record before A acknowledgement');
+  const bRecord = (await pending(page)).find(entry => entry.staff === 'field-b');
+  assert.ok(bRecord);
+  releaseSwitchAck();
+  await waitUntil(async () => (await pending(page)).length === 1, 'A acknowledgement clears only A record');
+  assert.deepEqual(await pending(page), [bRecord]);
+  await page.unroute('**/api/events'); await operatorTab.unroute('**/api/events');
+  await operatorTab.locator('#retry').click();
+  await waitUntil(async () => (await pending(page)).length === 0, 'B record recovers independently');
+  for (const entry of [switchedRecord, switchedAck, bRecord]) {
+    const stored = query('SELECT * FROM events WHERE id=?', entry.id);
+    assert.equal(stored.length, 1);
+    for (const key of ['training', 'staff', 'recorded', 'device', 'device_name']) assert.equal(stored[0][key], entry[key]);
+  }
+  await operatorTab.locator('#logout').click(); await login(operatorTab, 'field-a');
+  await page.waitForFunction(() => document.querySelector('#signed-in-as').textContent.includes('field-a'));
+  await operatorTab.close();
   await context.setOffline(true); await issue(page);
   await waitUntil(async () => (await pending(page)).length === 1, 'record before code rotation');
   const rotatedRecords = await pending(page);
@@ -317,10 +381,10 @@ try {
   await context.close(); context = null; page = await launch(base);
   await page.locator('#sign-in').waitFor({ state: 'visible' });
   assert.deepEqual(await pending(page), disabledRecords);
-  assert.equal(query('SELECT COUNT(*) n FROM events')[0].n, 10);
-  assert.equal(query('SELECT COUNT(DISTINCT id) n FROM events')[0].n, 10);
+  assert.equal(query('SELECT COUNT(*) n FROM events')[0].n, 13);
+  assert.equal(query('SELECT COUNT(DISTINCT id) n FROM events')[0].n, 13);
   assert.deepEqual(errors, []);
-  console.log('PASS: browser restart, simulated 24h/73h, retained checkpoint/device/staff/training/time, staff handoff, lost acknowledgement, idempotent resend, original-staff recovery, scope removal/re-grant with mixed-event queues, code rotation and account disable; in-flight revocation before authorization and after commit, concurrent tabs with a lost reply; 10 acknowledged records and 1 disabled-account record retained, no loss or double count.');
+  console.log('PASS: browser restart, simulated 24h/73h, retained checkpoint/device/staff/training/time, staff handoff, lost acknowledgement, idempotent resend, original-staff recovery, scope removal/re-grant with mixed-event queues, code rotation and account disable; in-flight revocation before authorization and after commit, concurrent tabs with a lost reply; cross-tab A→B→A handoff before authorization and after commit; 13 acknowledged records and 1 disabled-account record retained, no loss or double count.');
 } finally {
   await context?.close();
   if (server && server.exitCode === null && server.signalCode === null) { const stopped = once(server, 'exit'); server.kill(); await stopped; }
