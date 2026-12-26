@@ -64,7 +64,7 @@ function setup() {
       control.replaceChildren(...languages.map(language => {
         const button = document.createElement('button'); button.type = 'button'; button.lang = language.code;
         button.dataset.locale = language.code; button.textContent = language.short;
-        button.setAttribute('aria-label', language.name); button.onclick = () => changeLanguage(language.code);
+        button.setAttribute('aria-label', `${language.short} ${language.name}`); button.onclick = () => changeLanguage(language.code);
         return button;
       }));
     }

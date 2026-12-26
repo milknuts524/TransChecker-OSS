@@ -1798,6 +1798,7 @@ loginForm.onsubmit = async event => {
     }
     if (!response.ok) throw new Error();
     setStaff(await response.json());
+    document.querySelector('#staff-tools section:not([hidden]) h1')?.focus();
     void loadTrainings();
     void sync();
   } catch {
@@ -1821,6 +1822,7 @@ byId('logout').onclick = async event => {
     });
     if (!response.ok) throw new Error();
     setStaff(undefined, m("ログアウトしました"));
+    byId('staff-id').focus();
   } catch {
     setText(byId('auth-status'), m("接続を確認してからログアウトしてください"));
   } finally {

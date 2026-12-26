@@ -1,4 +1,5 @@
 export default {
+  "本文へ移動": "Skip to main content",
   "{0} ／ {1}": "{0} / {1}",
   " ／ {0}": " / {0}",
   "1ページに1人分のQRを大きく印刷します。": "Print one large QR code per page.",

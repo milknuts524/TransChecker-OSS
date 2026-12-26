@@ -14,7 +14,8 @@
     "retention:receipts": "node retention.js receipts",
     "test:offline": "node scripts/check-offline-recovery.mjs",
     "demo": "node demo-launch.js",
-    "test:browser": "node scripts/check-browser.mjs"
+    "test:browser": "node scripts/check-browser.mjs",
+    "test:a11y": "node scripts/check-accessibility.mjs"
   },
   "engines": {
     "node": ">=22.13"
@@ -24,6 +25,7 @@
     "qrcode-generator": "1.4.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "playwright-core": "1.65.1"
   },
   "license": "MIT",

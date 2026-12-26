@@ -10,11 +10,12 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
+<a class="skip-link" href="#main-content" data-i18n="本文へ移動">本文へ移動</a>
   <header><strong>TransChecker</strong><span><span data-i18n="イベント用">イベント用</span></span><nav class="language-switch" aria-label="Language"><button type="button" data-locale="ja" lang="ja">Jp</button><button type="button" data-locale="en" lang="en">En</button></nav></header>
   <div id="scan-notice" role="status"></div>
-  <main>
+  <main id="main-content" tabindex="-1">
     <section id="sign-in">
-      <h1><span data-i18n="担当者ログイン">担当者ログイン</span></h1>
+      <h1 tabindex="-1"><span data-i18n="担当者ログイン">担当者ログイン</span></h1>
       <form id="login-form">
         <label for="staff-id"><span data-i18n="担当者ID">担当者ID</span></label>
         <input id="staff-id" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required="">
@@ -74,7 +75,7 @@
 
 
     <section id="issue">
-      <h1><span data-i18n="受付">受付</span></h1>
+      <h1 tabindex="-1"><span data-i18n="受付">受付</span></h1>
       <button id="issue-button" type="button" disabled=""><span data-i18n="受付してQRを発行">受付してQRを発行</span></button>
       <p id="issue-result" role="status"></p>
       <div id="tag" hidden=""></div>
@@ -86,7 +87,7 @@
     </section>
 
     <section id="passage" hidden="">
-      <h1><span data-i18n="通過記録">通過記録</span></h1>
+      <h1 tabindex="-1"><span data-i18n="通過記録">通過記録</span></h1>
       <label for="checkpoint"><span data-i18n="記録する地点">記録する地点</span></label>
       <div class="row">
         <select id="checkpoint"><option value="" data-i18n="通過地点">通過地点</option></select>
@@ -106,7 +107,7 @@
     </section>
 
     <section id="summary" hidden="">
-      <h1><span data-i18n="管理画面">管理画面</span></h1>
+      <h1 tabindex="-1"><span data-i18n="管理画面">管理画面</span></h1>
       <button id="reopen-training" type="button" hidden=""><span data-i18n="このイベントを再開">このイベントを再開</span></button>
       <button id="close-training" type="button" hidden=""><span data-i18n="このイベントを終了">このイベントを終了</span></button>
       <details id="staff-management" hidden="">

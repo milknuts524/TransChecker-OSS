@@ -80,3 +80,10 @@ dialog p { overflow-wrap: anywhere; }
 .language-switch button[aria-pressed="true"] { background: #edf4f1; color: #12332e; font-weight: 700; }
 @media (max-width: 380px) { header { gap: .4rem; padding: .75rem; flex-wrap: wrap; } }
 @media print { .language-switch { display: none !important; } }
+
+/* Keep the keyboard target visible on both dark headers and light content. */
+:focus-visible { outline: 3px solid #1b6dce; outline-offset: 3px; box-shadow: 0 0 0 3px white; }
+.skip-link { position: absolute; z-index: 20; left: 1rem; top: .5rem; transform: translateY(-200%); padding: .6rem 1rem; background: white; color: #12332e; }
+.skip-link:focus { transform: translateY(0); }
+@media (forced-colors: active) { :focus-visible { outline-color: Highlight; } }
+@media print { .skip-link { display: none !important; } }

@@ -60,3 +60,10 @@ button, select { min-height: 44px; padding: .5rem; font: inherit; }
 .language-switch button { min-width: 44px; border: 1px solid #55756b; border-radius: 6px; background: white; color: inherit; }
 .language-switch button[aria-pressed="true"] { background: #12604e; color: white; font-weight: 700; }
 @media print { .tag-language { display: none !important; } }
+
+/* Keep the keyboard target visible on both dark headers and light content. */
+:focus-visible { outline: 3px solid #1b6dce; outline-offset: 3px; box-shadow: 0 0 0 3px white; }
+.skip-link { position: absolute; z-index: 20; left: 1rem; top: .5rem; transform: translateY(-200%); padding: .6rem 1rem; background: white; color: #12332e; }
+.skip-link:focus { transform: translateY(0); }
+@media (forced-colors: active) { :focus-visible { outline-color: Highlight; } }
+@media print { .skip-link { display: none !important; } }

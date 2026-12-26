@@ -34,7 +34,7 @@ try {
     const card = document.createElement('article'), link = document.createElement('a');
     link.href = `/tag#${state.training}:${person}`; link.target = '_blank'; link.rel = 'noopener';
     const qr = window.qrcode(0, 'M'); qr.addData(new URL(link.href, location.href).href); qr.make();
-    const image = new Image(); image.src = qr.createDataURL(4, 16); image.alt = label;
+    const image = new Image(); image.src = qr.createDataURL(4, 16); image.alt = ''; // The same link already contains the participant label.
     const button = textElement('button', m('タグIDをコピー')); button.onclick = () => copy(person);
     link.append(image, textElement('span', label)); card.append(link, button); return card;
   }));
