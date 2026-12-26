@@ -87,3 +87,6 @@ dialog p { overflow-wrap: anywhere; }
 .skip-link:focus { transform: translateY(0); }
 @media (forced-colors: active) { :focus-visible { outline-color: Highlight; } }
 @media print { .skip-link { display: none !important; } }
+/* QR links remain keyboard/touch targets when shown inside the history dialog. */
+#tag > a, #replacement-tag > a { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem 0; }
+#attendance-rows form input { width: 100%; }

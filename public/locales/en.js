@@ -1,4 +1,8 @@
 export default {
+  "登録解除を確定": "Confirm roster removal",
+  "登録名を入力してください": "Enter a display name",
+  "修正を保存": "Save correction",
+  "キャンセル": "Cancel",
   "本文へ移動": "Skip to main content",
   "{0} ／ {1}": "{0} / {1}",
   " ／ {0}": " / {0}",

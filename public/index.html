@@ -20,7 +20,7 @@
         <label for="staff-id"><span data-i18n="担当者ID">担当者ID</span></label>
         <input id="staff-id" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="40" required="">
         <label for="staff-code"><span data-i18n="ログインコード">ログインコード</span></label>
-        <input id="staff-code" type="password" autocomplete="current-password" maxlength="128" required="">
+        <input id="staff-code" aria-describedby="auth-status" type="password" autocomplete="current-password" maxlength="128" required="">
         <button type="submit" disabled=""><span data-i18n="ログイン">ログイン</span></button>
       </form>
     </section>
@@ -63,7 +63,7 @@
         <summary><span data-i18n="操作の監査（最新100件）">操作の監査（最新100件）</span></summary>
         <button id="refresh-audit" type="button"><span data-i18n="監査記録を更新">監査記録を更新</span></button>
         <p id="audit-status" role="status"></p>
-        <div class="table"><table>
+        <div class="table" tabindex="0" role="region" aria-label="操作の監査（最新100件）" data-i18n-aria-label="操作の監査（最新100件）"><table>
           <thead><tr><th><span data-i18n="中央記録時刻">中央記録時刻</span></th><th><span data-i18n="担当者ID">担当者ID</span></th><th><span data-i18n="操作">操作</span></th><th><span data-i18n="対象タグ">対象タグ</span></th></tr></thead>
           <tbody id="audit-rows"></tbody>
         </table></div>
@@ -100,7 +100,7 @@
       <form id="scan-form">
         <label for="code"><span data-i18n="QRリーダー入力／タグID">QRリーダー入力／タグID</span></label>
         <div class="row">
-          <input id="code" type="text" spellcheck="false" autocapitalize="none" autocomplete="off" required="">
+          <input id="code" aria-describedby="scan-result" type="text" spellcheck="false" autocapitalize="none" autocomplete="off" required="">
           <button id="scan-submit" disabled=""><span data-i18n="記録">記録</span></button>
         </div>
       </form>
@@ -143,7 +143,7 @@
         <details id="staff-audit">
           <summary><span data-i18n="担当者管理の操作履歴（最新100件）">担当者管理の操作履歴（最新100件）</span></summary>
           <p id="staff-audit-status"></p>
-          <div class="table"><table>
+          <div class="table" tabindex="0" role="region" aria-label="担当者管理の操作履歴（最新100件）" data-i18n-aria-label="担当者管理の操作履歴（最新100件）"><table>
             <thead><tr><th><span data-i18n="中央記録時刻">中央記録時刻</span></th><th><span data-i18n="操作した担当者">操作した担当者</span></th><th><span data-i18n="操作">操作</span></th><th><span data-i18n="対象担当者">対象担当者</span></th><th><span data-i18n="設定した担当イベント">設定した担当イベント</span></th></tr></thead>
             <tbody id="staff-audit-rows"></tbody>
           </table></div>
@@ -178,7 +178,7 @@
         <button type="submit"><span data-i18n="輸送便を登録">輸送便を登録</span></button>
       </form>
       <p id="new-trip-status" role="status"></p>
-      <div id="trip-table" class="table" hidden="">
+      <div id="trip-table" class="table" hidden="" tabindex="0" role="region" aria-label="輸送便" data-i18n-aria-label="輸送便">
         <table>
           <thead><tr><th><span data-i18n="便名">便名</span></th><th><span data-i18n="乗車地点">乗車地点</span></th><th><span data-i18n="到着先">到着先</span></th><th><span data-i18n="乗車確認">乗車確認</span></th><th><span data-i18n="到着確認">到着確認</span></th><th><span data-i18n="乗車済み・到着未確認">乗車済み・到着未確認</span></th><th><span data-i18n="別便へ変更">別便へ変更</span></th><th><span data-i18n="別便から変更・読取待ち">別便から変更・読取待ち</span></th></tr></thead>
           <tbody id="trip-rows"></tbody>
@@ -204,7 +204,7 @@
         </div>
         <p id="attendance-status" role="status"></p>
         <label><input id="attendance-show-removed" type="checkbox"><span data-i18n="登録解除済みも表示">登録解除済みも表示</span></label>
-        <div class="table"><table>
+        <div class="table" tabindex="0" role="region" aria-label="名簿・出席確認・紙タグ" data-i18n-aria-label="名簿・出席確認・紙タグ"><table>
           <thead><tr><th><span data-i18n="登録名">登録名</span></th><th><span data-i18n="出席状況">出席状況</span></th><th><span data-i18n="本人用QR">本人用QR</span></th><th><span data-i18n="名簿操作">名簿操作</span></th></tr></thead>
           <tbody id="attendance-rows"></tbody>
         </table></div>
@@ -223,7 +223,7 @@
         <summary><span data-i18n="端末の通信状況">端末の通信状況</span></summary>
         <p><span data-i18n="中央に通信または記録が届いた端末を表示します。通信が途絶えた端末の未送信件数は中央から確認できません。">中央に通信または記録が届いた端末を表示します。通信が途絶えた端末の未送信件数は中央から確認できません。</span></p>
         <p id="device-overview-status"></p>
-        <div class="table"><table>
+        <div class="table" tabindex="0" role="region" aria-label="端末の通信状況" data-i18n-aria-label="端末の通信状況"><table>
           <thead><tr><th><span data-i18n="端末">端末</span></th><th><span data-i18n="最終通信（中央時刻）">最終通信（中央時刻）</span></th><th><span data-i18n="最終記録（端末時刻）">最終記録（端末時刻）</span></th></tr></thead>
           <tbody id="device-rows"></tbody>
         </table></div>
@@ -235,7 +235,7 @@
         <button id="lookup-tag" type="button" disabled=""><span data-i18n="履歴を開く">履歴を開く</span></button>
       </div>
       <p id="search-status" role="status"></p>
-      <div class="table"><table>
+      <div class="table" tabindex="0" role="region" aria-label="タグ一覧" data-i18n-aria-label="タグ一覧"><table>
         <thead><tr><th><span data-i18n="タグID">タグID</span></th><th><span data-i18n="最終確認地点">最終確認地点</span></th><th><span data-i18n="端末記録時刻">端末記録時刻</span></th><th><span data-i18n="中央受信時刻">中央受信時刻</span></th><th><span data-i18n="照合状況">照合状況</span></th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
@@ -243,7 +243,7 @@
         <summary><span data-i18n="到着先別の到着確認">到着先別の到着確認</span></summary>
         <p><span data-i18n="最新の輸送記録が到着のタグを、到着先ごとに集計します。">最新の輸送記録が到着のタグを、到着先ごとに集計します。</span></p>
         <p id="destination-status"></p>
-        <div class="table"><table>
+        <div class="table" tabindex="0" role="region" aria-label="到着先別の到着確認" data-i18n-aria-label="到着先別の到着確認"><table>
           <thead><tr><th><span data-i18n="到着先">到着先</span></th><th><span data-i18n="到着確認人数">到着確認人数</span></th></tr></thead>
           <tbody id="destination-rows"></tbody>
         </table></div>

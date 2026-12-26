@@ -12,9 +12,10 @@ let child,browser;const errors=[];
 const audits = [];
 async function audit(page, label) {
  const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']).analyze();
- audits.push({label, violations: result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})), incomplete:result.incomplete.map(v=>v.id)});
+ audits.push({label, violations: result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})), incomplete:result.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(node=>({target:node.target,summary:node.failureSummary}))}))});
  assert.deepEqual(audits.at(-1).violations, [], label);
  console.log('PASS audit: '+label);
+ if(audits.at(-1).incomplete.length)console.log(JSON.stringify({label,incomplete:audits.at(-1).incomplete}));
 }
 async function tabTo(page, selector, backwards = false) {
  for(let index=0;index<180;index++) {
@@ -30,6 +31,120 @@ async function keyboardLogin(page,id) {
  await page.keyboard.press('Enter');
  await page.locator('#'+(id==='demo-hq'?'summary':'issue')).waitFor({state:'visible'});
 }
+async function corrections(page, state, language) {
+ const label = language === 'en' ? 'English' : 'Japanese';
+ const person = state.participants[language === 'en' ? 0 : 1].person;
+ const row = `#attendance-rows tr[data-person="${person}"]`;
+ const read = path => page.evaluate(async path => { const response=await fetch(path);if(!response.ok)throw new Error('Read failed');return response.json(); },path);
+ const attendance = () => read('/api/attendance?training='+state.training);
+ const history = id => read('/api/history?training='+state.training+'&person='+id);
+ const operation = (path, status) => page.waitForResponse(response=>new URL(response.url()).pathname===path && (status===undefined || response.status()===status));
+ const focused = selector => page.locator(selector).evaluate(el=>el===document.activeElement);
+ const described = async selector => {
+  assert.equal(await page.locator(selector).evaluate(el=>{
+   const id=el.getAttribute('aria-describedby'),node=id&&document.getElementById(id);
+   return Boolean(node&&node.getAttribute('role')==='status'&&node.textContent.trim());
+  }),true,'input has a populated accessible error description');
+ };
+ await page.goto(baseForCorrections+'/demo');await page.waitForFunction(()=>document.querySelectorAll('#demo-roles article').length===2);
+ await activate(page,`[data-locale=${language}]`);
+ await activate(page,'#demo-roles article:first-child a');
+ await page.waitForFunction(()=>!document.querySelector('#login-form button').disabled);
+ await type(page,'#staff-id','demo-hq');await type(page,'#staff-code','fictional-wrong-code');
+ const denied=operation('/api/login',401);await page.keyboard.press('Enter');await denied;
+ await page.waitForFunction(()=>document.querySelector('#auth-status').textContent.trim());
+ assert.equal(await focused('#staff-code'),true);await described('#staff-code');await audit(page,label+' invalid login');
+ await keyboardLogin(page,'demo-hq');
+ await activate(page,'#attendance-overview > summary');await page.locator(row).waitFor();
+ const initial=await attendance(),entry=initial.rows.find(row=>row.person===person);
+ await activate(page,row+' [data-roster-action=rename]');
+ assert.equal(await focused(row+' input'),true);
+ await type(page,row+' input','   ');await page.keyboard.press('Enter');
+ assert.equal(await page.locator(row+' input').getAttribute('aria-invalid'),'true');await described(row+' input');
+ await audit(page,label+' blank correction');
+ await tabTo(page,'#trip-table');
+ if(await page.locator('#trip-table').evaluate(el=>el.scrollWidth>el.clientWidth)) {
+  await page.keyboard.press('ArrowRight');await page.keyboard.press('ArrowRight');
+  await page.waitForFunction(()=>document.querySelector('#trip-table').scrollLeft>0);
+ }
+ const duplicate=initial.rows.find(row=>row.person!==person&&!row.removed).label;
+ await type(page,row+' input',duplicate);const conflict=operation('/api/attendance',409);await page.keyboard.press('Enter');await conflict;
+ await page.waitForFunction(selector=>document.querySelector(selector+' [role=status]').textContent.trim(),row);
+ assert.equal(await page.locator(row+' input').inputValue(),duplicate);await described(row+' input');
+ assert.equal((await attendance()).rows.find(row=>row.person===person).label,entry.label);
+ await audit(page,label+' duplicate correction conflict');
+ const renamed='Keyboard correction '+language;
+ await type(page,row+' input',renamed);const corrected=operation('/api/attendance',200);await page.keyboard.press('Enter');await corrected;
+ await page.waitForFunction(({selector,value})=>document.querySelector(selector+' td')?.textContent===value,{selector:row,value:renamed});
+ assert.equal(await focused(row+' [data-roster-action=rename]'),true);
+ await activate(page,row+' [data-roster-action=rename]');await type(page,row+' input','Discarded draft');await page.keyboard.press('Escape');
+ assert.equal(await focused(row+' [data-roster-action=rename]'),true);
+ assert.equal((await attendance()).rows.find(row=>row.person===person).label,renamed);
+ await activate(page,row+' [data-roster-action=remove]');await audit(page,label+' removal confirmation');
+ await activate(page,row+' td:last-child button:last-of-type');
+ assert.equal(await focused(row+' [data-roster-action=remove]'),true);
+ assert.equal((await attendance()).rows.find(row=>row.person===person).removed,null);
+ await activate(page,row+' [data-roster-action=remove]');const removed=operation('/api/attendance',200);
+ await activate(page,row+' td:last-child button:first-of-type');await removed;await page.locator(row).waitFor({state:'detached'});
+ assert.equal(await focused('#refresh-attendance'),true);
+ await activate(page,'#attendance-show-removed','Space');await page.locator(row).waitFor();await audit(page,label+' removed roster entry');
+ const restored=operation('/api/attendance',200);await activate(page,row+' [data-roster-action=remove]');await restored;
+ await page.locator(row+' [data-roster-action=rename]').waitFor();
+ assert.equal(await focused(row+' [data-roster-action=remove]'),true);
+ assert.equal((await attendance()).rows.find(row=>row.person===person).label,renamed);
+ // A cancellation failure retains the entered reason; retry preserves the original event.
+ await type(page,'#tag-search',person);await activate(page,'#lookup-tag');
+ await page.locator('#history-events details').first().waitFor();
+ // Use the first uncancelled passage even when the first history entry is an issuance.
+ const eventId=await page.locator('#history-events details input').first().getAttribute('id');
+ const detail=`#history-events details:has(#${eventId})`;
+ await activate(page,detail+' summary');await activate(page,detail+' button');
+ assert.equal(await page.locator('#'+eventId).evaluate(el=>el.validity.valueMissing),true);
+ await type(page,'#'+eventId,'   ');await page.keyboard.press('Enter');await described('#'+eventId);
+ assert.equal(await page.locator('#'+eventId).getAttribute('aria-invalid'),'true');await audit(page,label+' blank cancellation reason');
+ const before=await history(person),cancelledId=eventId.slice('reason-'.length);
+ await page.route('**/api/passage-cancellations',route=>route.fulfill({status:500,contentType:'application/json',body:'{}'}),{times:1});
+ await type(page,'#'+eventId,'Fictional cancellation '+language);
+ const failed=operation('/api/passage-cancellations',500);await page.keyboard.press('Enter');await failed;
+ await page.waitForFunction(selector=>document.querySelector(selector+' [role=status]').textContent.trim(),detail);
+ assert.equal(await page.locator('#'+eventId).inputValue(),'Fictional cancellation '+language);
+ assert.equal((await history(person)).events.find(entry=>entry.id===cancelledId).cancelled,null);
+ await audit(page,label+' cancellation server failure');
+ const cancelled=operation('/api/passage-cancellations');await activate(page,detail+' button');await cancelled;
+ await page.waitForFunction(id=>!document.getElementById(id),eventId);
+ assert.equal(await focused('#history-dialog form[method=dialog] button'),true);
+ const after=await history(person);assert.ok(after.events.find(entry=>entry.id===cancelledId).cancelled);
+ assert.deepEqual(after.events.map(row=>row.id),before.events.map(row=>row.id));await audit(page,label+' cancelled passage');
+ await page.keyboard.press('Escape');assert.equal(await focused('#lookup-tag'),true);
+ // Merge validation and undo operate on separate fictional tags for each language.
+ const target=state.participants[language==='en'?2:4].person,other=state.participants[language==='en'?3:5].person;
+ await type(page,'#tag-search',target);await activate(page,'#lookup-tag');
+ await page.locator('[data-tag-action=merge]').waitFor();await activate(page,'[data-tag-action=merge] summary');
+ const merge='[data-tag-action=merge]';
+ await type(page,merge+' label:first-of-type input','invalid-tag');
+ await type(page,merge+' label:last-of-type input','Fictional merge '+language);
+ await activate(page,merge+' button');
+ assert.equal(await page.locator(merge+' label:first-of-type input').getAttribute('aria-invalid'),'true');
+ await described(merge+' label:first-of-type input');await audit(page,label+' invalid merge tag');
+ await type(page,merge+' label:first-of-type input','00000000-0000-4000-8000-000000000001');
+ const missing=operation('/api/tags',404);await activate(page,merge+' button');await missing;
+ await page.waitForFunction(()=>document.querySelector('[data-tag-action=merge] [role=status]').textContent.trim());
+ await described(merge+' label:first-of-type input');await audit(page,label+' unissued merge tag');
+ await type(page,merge+' label:first-of-type input',other);const merged=operation('/api/tags');await activate(page,merge+' button');await merged;
+ await page.locator('[data-tag-action=undo]').waitFor();assert.equal(await focused('#history-dialog form[method=dialog] button'),true);
+ await audit(page,label+' merged tags');
+ await activate(page,'[data-tag-action=undo] summary');await type(page,'[data-tag-action=undo] input','Fictional undo '+language);
+ const undone=operation('/api/tags');await activate(page,'[data-tag-action=undo] button');await undone;
+ await page.locator('[data-tag-action=undo]').waitFor({state:'detached'});
+ assert.ok((await history(target)).links.some(link=>link.undone));await audit(page,label+' merge undone');
+ await activate(page,'[data-tag-action=reissue] summary');await type(page,'[data-tag-action=reissue] input','Fictional reissue '+language);
+ const reissued=operation('/api/tags');await activate(page,'[data-tag-action=reissue] button');await reissued;
+ await page.locator('#replacement-tag img').waitFor();
+ assert.ok((await history(target)).links.some(link=>link.kind==='reissue'));
+ assert.equal(await focused('#history-dialog form[method=dialog] button'),true);await audit(page,label+' reissued tag');
+ await page.keyboard.press('Escape');assert.equal(await focused('#lookup-tag'),true);
+}
+let baseForCorrections;
 try {
  for(const file of (await readdir(root)).filter(name=>name.endsWith('.js')||name==='package.json'))await cp(new URL(file,root),join(dir,file));
  for(const folder of ['public','demo'])await cp(new URL(folder,root),join(dir,folder),{recursive:true});
@@ -62,6 +177,11 @@ try {
  await activate(page,'#next-issue');assert.equal(await page.locator('#issue-button').evaluate(el=>el===document.activeElement),true);
  await activate(page,'[data-view=passage]');
  await tabTo(page,'#checkpoint');await page.keyboard.press('Home');await page.keyboard.press('ArrowDown');
+ await type(page,'#code','fictional-invalid-tag');await page.keyboard.press('Enter');
+ await page.waitForFunction(()=>document.querySelector('#code').getAttribute('aria-invalid')==='true');
+ assert.equal(await page.locator('#code').inputValue(),'fictional-invalid-tag');
+ assert.equal(await page.locator('#code').getAttribute('aria-describedby'),'scan-result');
+ await audit(page,'English invalid manual passage');
  await type(page,'#code',state.participants[0].person);await page.keyboard.press('Enter');
  await page.waitForFunction(()=>document.querySelector('#scan-result').textContent.includes('saved'));
  assert.equal(await page.locator('#code').inputValue(),'');
@@ -116,6 +236,12 @@ try {
  await page.goto(base+`/tag#${state.training}:${state.participants[0].person}`);
  await page.waitForFunction(()=>document.querySelectorAll('#tags img').length===1);await audit(page,'Japanese participant QR');
  await activate(page,'[data-locale=en]');await audit(page,'English participant QR');
+ baseForCorrections=base;
+ for(const language of ['en','ja']) {
+  const correctionContext=await browser.newContext({viewport:{width:430,height:920}}),correctionPage=await correctionContext.newPage();
+  correctionPage.on('pageerror',error=>errors.push(error.message));
+  await corrections(correctionPage,state,language);await correctionContext.close();
+ }
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({status:'PASS',audits},null,2));
 } finally {

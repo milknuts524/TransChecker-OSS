@@ -277,6 +277,7 @@ async function passage(raw) {
   const result = byId('scan-result');
   const tag = parseTag(raw);
   if (!tag) {
+    byId('code').setAttribute('aria-invalid', 'true');
     setText(result, m("TransCheckerのQRまたはタグIDを入力してください"));
     return false;
   }
@@ -316,6 +317,7 @@ async function passage(raw) {
     savingPassage = false;
   }
 }
+byId('code').addEventListener('input', () => byId('code').removeAttribute('aria-invalid'));
 byId('scan-form').onsubmit = async event => {
   event.preventDefault();
   const input = byId('code');
@@ -538,6 +540,7 @@ async function refreshAttendance() {
     }));
     for (const entry of rows.filter(row => !row.removed || byId('attendance-show-removed').checked)) {
       const row = byId('attendance-rows').insertRow();
+      row.dataset.person = entry.person;
       setText(row.insertCell(), entry.label);
       setText(row.insertCell(), entry.removed ? m("登録解除済み") : entry.checked === null ? m("未確認") : m("出席確認 {0}", [time(entry.checked)]));
       const link = document.createElement('a');
@@ -554,27 +557,54 @@ async function refreshAttendance() {
         const edit = document.createElement('button');
         edit.type = 'button';
         setText(edit, m("登録名を修正"));
+        edit.dataset.rosterAction = 'rename';
         edit.onclick = () => {
-          const label = window.prompt(m("新しい登録名"), entry.label);
-          if (label !== null && label.trim()) void updateAttendance(edit, {
-            action: 'rename',
-            person: entry.person,
-            label: label.trim(),
-            expected: entry.revision
-          });
+          const form = document.createElement('form');
+          const label = document.createElement('label');
+          setText(label, m("新しい登録名"));
+          const input = document.createElement('input');
+          input.required = true; input.maxLength = 80; input.value = entry.label;
+          label.append(input);
+          const save = document.createElement('button'); save.type = 'submit';
+          setText(save, m("修正を保存"));
+          const cancel = document.createElement('button'); cancel.type = 'button';
+          setText(cancel, m("キャンセル"));
+          const status = document.createElement('p'); status.id = `rename-status-${entry.person}`; status.setAttribute('role', 'status');
+          input.setAttribute('aria-describedby', status.id);
+          input.oninput = () => input.removeAttribute('aria-invalid');
+          const previous = [...controls.childNodes];
+          cancel.onclick = () => { controls.replaceChildren(...previous); edit.focus(); };
+          form.onsubmit = async event => {
+            event.preventDefault();
+            if (!input.value.trim()) {
+              setText(status, m("登録名を入力してください")); input.setAttribute('aria-invalid', 'true'); input.focus(); return;
+            }
+            const updated = await updateAttendance(save, { action: 'rename', person: entry.person, label: input.value.trim(), expected: entry.revision }, status);
+            if (!updated && input.isConnected) input.focus();
+          };
+          form.onkeydown = event => { if (event.key === 'Escape') { event.preventDefault(); cancel.click(); } };
+          form.append(label, save, cancel, status); controls.replaceChildren(form); input.focus(); input.select();
         };
         controls.append(edit);
       }
       const remove = document.createElement('button');
       remove.type = 'button';
+      remove.dataset.rosterAction = 'remove';
       setText(remove, entry.removed ? m("名簿に復帰") : m("登録解除"));
       remove.onclick = () => {
-        if (!entry.removed && !window.confirm(m("{0} の名簿登録を解除しますか？ 記録履歴は保持されます。", [entry.label]))) return;
-        void updateAttendance(remove, {
-          action: entry.removed ? 'restore' : 'remove',
-          person: entry.person,
-          expected: entry.revision
-        });
+        if (entry.removed) {
+          void updateAttendance(remove, { action: 'restore', person: entry.person, expected: entry.revision }); return;
+        }
+        const question = document.createElement('p'); question.id = `remove-question-${entry.person}`;
+        setText(question, m("{0} の名簿登録を解除しますか？ 記録履歴は保持されます。", [entry.label]));
+        const confirm = document.createElement('button'); confirm.type = 'button';
+        setText(confirm, m("登録解除を確定")); confirm.setAttribute('aria-describedby', question.id);
+        const cancel = document.createElement('button'); cancel.type = 'button'; setText(cancel, m("キャンセル"));
+        const status = document.createElement('p'); status.setAttribute('role', 'status');
+        const previous = [...controls.childNodes];
+        cancel.onclick = () => { controls.replaceChildren(...previous); remove.focus(); };
+        confirm.onclick = () => void updateAttendance(confirm, { action: 'remove', person: entry.person, expected: entry.revision }, status);
+        controls.replaceChildren(question, confirm, cancel, status); confirm.focus();
       };
       controls.append(remove);
     }
@@ -584,7 +614,7 @@ async function refreshAttendance() {
     if (request === attendanceRequest) setText(byId('attendance-status'), m("名簿を取得できません"));
   }
 }
-async function updateAttendance(button, fields) {
+async function updateAttendance(button, fields, status = byId('attendance-status')) {
   const training = activeTraining;
   const owner = staff;
   button.disabled = true;
@@ -600,14 +630,21 @@ async function updateAttendance(button, fields) {
       }),
       signal: AbortSignal.timeout(8000)
     });
-    if (training !== activeTraining || owner !== staff) return;
+    if (training !== activeTraining || owner !== staff) return false;
     if (!response.ok) {
-      setText(byId('attendance-status'), response.status === 409 ? m("他の更新または同じ登録名があります。出席状況を更新して確認してください") : m("更新できません。入力とイベントの状態を確認してください"));
-      return;
+      setText(status, response.status === 409 ? m("他の更新または同じ登録名があります。出席状況を更新して確認してください") : m("更新できません。入力とイベントの状態を確認してください"));
+      return false;
     }
+    const restoreFocus = button.closest('#attendance-rows')?.contains(document.activeElement) || button.disabled && document.activeElement === document.body;
     await refreshAttendance();
+    if (fields.person && restoreFocus) {
+      const row = [...byId('attendance-rows').rows].find(row => row.dataset.person === fields.person);
+      (row?.querySelector(`[data-roster-action="${fields.action === 'rename' ? 'rename' : 'remove'}"]`) ?? byId('refresh-attendance')).focus();
+    }
+    return true;
   } catch {
-    if (training === activeTraining && owner === staff) setText(byId('attendance-status'), m("更新結果を確認できません"));
+    if (training === activeTraining && owner === staff) setText(status, m("更新結果を確認できません"));
+    return false;
   } finally {
     button.disabled = false;
   }
@@ -699,9 +736,16 @@ function filterTags() {
 }
 const historyDialog = byId('history-dialog');
 let historyRequest = 0;
+let historyOpener;
+historyDialog.addEventListener('close', () => {
+  const target = historyOpener?.isConnected && historyOpener.getClientRects().length ? historyOpener : byId('tag-search');
+  if (target.getClientRects().length) target.focus();
+});
 async function openHistory(person, showReplacement = false) {
   const request = ++historyRequest;
   const training = activeTraining;
+  const rebuildingFocusedDialog = historyDialog.open && (historyDialog.contains(document.activeElement) || document.activeElement === document.body);
+  if (!historyDialog.open) historyOpener = document.activeElement;
   const status = byId('history-status');
   const list = byId('history-events');
   setText(byId('history-tag'), person);
@@ -711,6 +755,7 @@ async function openHistory(person, showReplacement = false) {
   byId('replacement-tag').hidden = true;
   byId('print-replacement').hidden = true;
   if (!historyDialog.open) historyDialog.showModal();
+  else if (rebuildingFocusedDialog) historyDialog.querySelector('form[method=dialog] button').focus();
   try {
     const response = await staffFetch(`/api/history?training=${training}&person=${person}`, {
       signal: AbortSignal.timeout(8000)
@@ -810,6 +855,7 @@ function renderTagActions({
 }
 function tagActionForm(action, title, fields, person, training) {
   const details = document.createElement('details');
+  details.dataset.tagAction = action;
   const summary = document.createElement('summary');
   setText(summary, title);
   const form = document.createElement('form');
@@ -831,6 +877,11 @@ function tagActionForm(action, title, fields, person, training) {
   setText(submit, m("{0}{1}", [title, m("（確定）")]));
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
+  status.id = `tag-action-status-${crypto.randomUUID()}`;
+  for (const control of [reason, other].filter(Boolean)) {
+    control.setAttribute('aria-describedby', status.id);
+    control.oninput = () => control.removeAttribute('aria-invalid');
+  }
   form.append(submit, status);
   details.append(summary, form);
   form.onsubmit = async event => {
@@ -839,6 +890,7 @@ function tagActionForm(action, title, fields, person, training) {
     const otherId = other?.value.trim().toLowerCase();
     if (!note || other && !uuid.test(otherId)) {
       setText(status, m("理由と、必要な場合は完全なタグIDを入力してください"));
+      const invalid = !note ? reason : other; invalid.setAttribute('aria-invalid', 'true'); invalid.focus();
       return;
     }
     const request = historyRequest;
@@ -978,13 +1030,16 @@ function cancellationForm(id, person, training) {
   setText(button, m("取消を確定"));
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
+  status.id = `cancel-status-${id}`;
+  input.setAttribute('aria-describedby', status.id);
+  input.oninput = () => input.removeAttribute('aria-invalid');
   form.append(label, input, button, status);
   details.append(title, form);
   form.onsubmit = async event => {
     event.preventDefault();
     const reason = input.value.trim();
     if (!reason) {
-      setText(status, m("取消理由を入力してください"));
+      setText(status, m("取消理由を入力してください")); input.setAttribute('aria-invalid', 'true'); input.focus();
       return;
     }
     button.disabled = true;
@@ -1794,6 +1849,7 @@ loginForm.onsubmit = async event => {
     }
     if (response.status === 401) {
       setText(status, m("担当者IDまたはログインコードを確認してください"));
+      code.focus();
       return;
     }
     if (!response.ok) throw new Error();
